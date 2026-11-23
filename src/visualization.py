@@ -19,7 +19,6 @@ from mne.channels.layout import _find_topomap_coords
 
 from src.helpers import get_metric_name
 
-
 # channel info
 desired_channel_order = [
     "E21",
@@ -291,7 +290,7 @@ tick_colors = {
             "E82",
         ],
         "color": occipital_color,
-    }
+    },
 }
 
 fc_node_colors = (
@@ -335,7 +334,7 @@ def plot_FC_matrices_and_graphs_significant_differences_across_metrics(
     show=True,
     save=False,
     vmin=0,
-    vmax=1
+    vmax=1,
 ):
     # each tensor in list has shape (n_subjects, n_channels, n_channels)
 
@@ -374,7 +373,11 @@ def plot_FC_matrices_and_graphs_significant_differences_across_metrics(
 
         FC_mean = np.mean(FC_tensor_list[ax_idx], axis=0)
 
-        FC_mean_ordered = reorder_channels(FC_mean,             [f"E{idx}" for idx in range(1, 129) if f"E{idx}" in desired_channel_order],             new_order=desired_channel_order)
+        FC_mean_ordered = reorder_channels(
+            FC_mean,
+            [f"E{idx}" for idx in range(1, 129) if f"E{idx}" in desired_channel_order],
+            new_order=desired_channel_order,
+        )
 
         im = plot_matrix_with_separation_lines(axes[ax_idx], FC_mean_ordered, vmin=vmin, vmax=vmax, cmap=cmap)
         axes[ax_idx].set_title(f"{title}")
@@ -445,10 +448,12 @@ def plot_FC_matrices_and_graphs_significant_differences_across_metrics(
         )
 
         # matrix
-        binary_matrix_ordered = reorder_channels(binary_matrix,             [f"E{idx}" for idx in range(1, 129) if f"E{idx}" in desired_channel_order],             new_order=desired_channel_order)
-        im = plot_matrix_with_separation_lines(
-            axes[ax_idx], binary_matrix_ordered, vmin=vmin, vmax=vmax, cmap=cmap
+        binary_matrix_ordered = reorder_channels(
+            binary_matrix,
+            [f"E{idx}" for idx in range(1, 129) if f"E{idx}" in desired_channel_order],
+            new_order=desired_channel_order,
         )
+        im = plot_matrix_with_separation_lines(axes[ax_idx], binary_matrix_ordered, vmin=vmin, vmax=vmax, cmap=cmap)
         axes[ax_idx].set_title(f"{get_metric_name(FC_metric_list[i])} vs. {get_metric_name(FC_metric_list[j])}")
 
         # scalp map
@@ -488,7 +493,6 @@ def plot_FC_matrices_and_graphs_significant_differences_across_metrics(
         plt.close()
 
 
-
 def plot_FC_matrices_and_graphs_difference_and_significant_values(
     FC_results_folder,
     FC_tensor_diff,
@@ -503,8 +507,11 @@ def plot_FC_matrices_and_graphs_difference_and_significant_values(
 
     # average difference matrix across subjects
     average_difference_matrix = np.mean(FC_tensor_diff, axis=0)
-    average_difference_matrix_ordered = reorder_channels(average_difference_matrix,             [f"E{idx}" for idx in range(1, 129) if f"E{idx}" in desired_channel_order],             new_order=desired_channel_order)
-
+    average_difference_matrix_ordered = reorder_channels(
+        average_difference_matrix,
+        [f"E{idx}" for idx in range(1, 129) if f"E{idx}" in desired_channel_order],
+        new_order=desired_channel_order,
+    )
 
     # check which edges have EC != EO: significantly different edges = 1 where (adjusted) p<0.05, else 0
     stat, p = wilcoxon(FC_tensor_diff, alternative="two-sided")
@@ -514,7 +521,11 @@ def plot_FC_matrices_and_graphs_difference_and_significant_values(
         )  # multiple tests correction for non nan values
     significant_difference_matrix = np.zeros_like(p)
     significant_difference_matrix[p < 0.05] = 1 - p[p < 0.05]
-    significant_difference_matrix_ordered = reorder_channels(significant_difference_matrix,             [f"E{idx}" for idx in range(1, 129) if f"E{idx}" in desired_channel_order],             new_order=desired_channel_order)
+    significant_difference_matrix_ordered = reorder_channels(
+        significant_difference_matrix,
+        [f"E{idx}" for idx in range(1, 129) if f"E{idx}" in desired_channel_order],
+        new_order=desired_channel_order,
+    )
 
     # plots
     fig = _plot(
@@ -539,7 +550,6 @@ def plot_FC_matrices_and_graphs_difference_and_significant_values(
 
     if not show:
         plt.close()
-
 
 
 def remove_axes_labels_and_make_colored_bars(axes):
@@ -572,7 +582,6 @@ def remove_axes_labels_and_make_colored_bars(axes):
         ax_bottom.set_yticks([])
 
 
-
 def _plot(FC_matrix_plot_list, title_list, FC_metric, percentage=0.01):
 
     # define vmin and vmax for the colorbar based on the FC metric
@@ -599,7 +608,6 @@ def _plot(FC_matrix_plot_list, title_list, FC_metric, percentage=0.01):
         # take the top half of the RdBu_r cmap as new cmap
         cmap = ["RdBu_r", ListedColormap(colormaps["RdBu_r"](np.linspace(0.5, 1, 256)), name="Rd")]
 
-
     n_channels = FC_matrix_plot_list[0].shape[0]
     n_connections = int(percentage * n_channels * (n_channels - 1) / 2)
 
@@ -617,16 +625,13 @@ def _plot(FC_matrix_plot_list, title_list, FC_metric, percentage=0.01):
 
     cax = [fig.add_subplot(grid[:2, 1]), fig.add_subplot(grid[:2, 4])]
 
-
     for idx, FC_matrix in enumerate(FC_matrix_plot_list):
 
         # set upper triangular part of the matrix to nan to not fill the values in the plot
         rows, cols = np.triu_indices(FC_matrix.shape[0], k=0)
         FC_matrix[rows, cols] = np.nan
 
-        im = plot_matrix_with_separation_lines(
-            axes[idx], FC_matrix, vmin=vmin[idx], vmax=vmax[idx], cmap=cmap[idx]
-        )
+        im = plot_matrix_with_separation_lines(axes[idx], FC_matrix, vmin=vmin[idx], vmax=vmax[idx], cmap=cmap[idx])
 
         plot_connectivity_over_head(
             FC_matrix,
@@ -731,7 +736,6 @@ def plot_connectivity_over_head(
         plt.show()
 
 
-
 def plot_matrix_with_separation_lines(ax, matrix, vmin, vmax, cmap):
 
     n_channels = matrix.shape[0]
@@ -755,7 +759,6 @@ def plot_matrix_with_separation_lines(ax, matrix, vmin, vmax, cmap):
     return im
 
 
-
 def create_legend(fig):
     handles = [
         mpatches.Patch(color=region["color"], label=region_name.capitalize())
@@ -764,5 +767,3 @@ def create_legend(fig):
     ]
 
     fig.legend(handles=handles, loc="lower center", ncol=len(tick_colors), frameon=False)
-
-

@@ -43,4 +43,3 @@ def get_metric_name(FC_metric):
         title = "wPLI"
 
     return title
-

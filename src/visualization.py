@@ -1,6 +1,4 @@
 import numpy as np
-from scipy.special import binom
-from scipy.stats import wilcoxon, false_discovery_control
 from pathlib import Path
 import itertools
 
@@ -17,7 +15,7 @@ from mne import create_info
 from mne.channels import make_standard_montage
 from mne.channels.layout import _find_topomap_coords
 
-from src.helpers import get_metric_name
+from .helpers import get_metric_name, reorder_channels
 
 # channel info
 desired_channel_order = [
@@ -315,33 +313,22 @@ montage = make_standard_montage("GSN-HydroCel-128")
 fc_info.set_montage(montage)
 
 
-def reorder_channels(FC_matrix, channel_names, new_order):
-    # Reorder the channels in the FC matrix according to the new order
-    indices = [channel_names.index(ch) for ch in new_order]
-    FC_matrix = FC_matrix + FC_matrix.T
-    reordered_matrix = FC_matrix[np.ix_(indices, indices)]
-    reordered_matrix = np.tril(reordered_matrix, k=-1)
-    return reordered_matrix
-
-
-def plot_FC_matrices_and_graphs_significant_differences_across_metrics(
+def plot_metric_comparison(
     FC_results_folder,
-    FC_tensor_list,
+    mean_fc_matrices,
+    significant_difference_matrices,
     FC_metric_list,
     condition,
     percentage=0.01,
-    fdr_control=True,
     show=True,
     save=False,
     vmin=0,
     vmax=1,
 ):
-    # each tensor in list has shape (n_subjects, n_channels, n_channels)
-
     # take the top half of the RdBu_r cmap as new cmap
     cmap = ListedColormap(colormaps["RdBu_r"](np.linspace(0.5, 1, 256)), name="Rd")
 
-    n_channels = FC_tensor_list[0].shape[1]
+    n_channels = mean_fc_matrices[0].shape[0]
     n_connections = int(percentage * n_channels * (n_channels - 1) / 2)
 
     # plot mean of FC matrices
@@ -371,7 +358,7 @@ def plot_FC_matrices_and_graphs_significant_differences_across_metrics(
 
         title = get_metric_name(FC_metric_list[ax_idx])
 
-        FC_mean = np.mean(FC_tensor_list[ax_idx], axis=0)
+        FC_mean = mean_fc_matrices[ax_idx]
 
         FC_mean_ordered = reorder_channels(
             FC_mean,
@@ -400,6 +387,7 @@ def plot_FC_matrices_and_graphs_significant_differences_across_metrics(
     fig.colorbar(im, cax=cax, location="right")
 
     if save:
+        Path(FC_results_folder, "plots").mkdir(parents=True, exist_ok=True)
         fig.savefig(
             Path(
                 f"{FC_results_folder}",
@@ -418,7 +406,8 @@ def plot_FC_matrices_and_graphs_significant_differences_across_metrics(
 
     # plot significant differences
 
-    n_cols = int(binom(len(FC_tensor_list), 2))
+    metric_pairs = list(itertools.combinations(range(len(FC_metric_list)), 2))
+    n_cols = len(metric_pairs)
 
     fig = plt.figure(figsize=(24, 4))  #  do not have constrained_layout=True, otherwise ratios have no real effect
     grid = fig.add_gridspec(
@@ -434,15 +423,8 @@ def plot_FC_matrices_and_graphs_significant_differences_across_metrics(
 
     cax = fig.add_subplot(grid[:, -1])
 
-    # check which edges are significantly different: = 1 where p<0.05, else 0
-    for ax_idx, (i, j) in enumerate(itertools.combinations(range(len(FC_tensor_list)), 2)):
-        stat, p = wilcoxon(FC_tensor_list[i], FC_tensor_list[j], alternative="two-sided")
-        if fdr_control:
-            p[~np.isnan(p)] = false_discovery_control(
-                p[~np.isnan(p)], method="bh"
-            )  # multiple tests correction for non nan values
-        binary_matrix = np.zeros_like(p)
-        binary_matrix[p < 0.05] = 1 - p[p < 0.05]
+    for ax_idx, (i, j) in enumerate(metric_pairs):
+        binary_matrix = significant_difference_matrices[ax_idx]
         print(
             f"{FC_metric_list[i]} vs. {FC_metric_list[j]}: {np.count_nonzero(binary_matrix) / (n_channels * (n_channels - 1) / 2)}"
         )
@@ -476,6 +458,7 @@ def plot_FC_matrices_and_graphs_significant_differences_across_metrics(
     fig.colorbar(im, cax=cax, location="right")
 
     if save:
+        Path(FC_results_folder, "plots").mkdir(parents=True, exist_ok=True)
         fig.savefig(
             Path(
                 f"{FC_results_folder}",
@@ -493,34 +476,22 @@ def plot_FC_matrices_and_graphs_significant_differences_across_metrics(
         plt.close()
 
 
-def plot_FC_matrices_and_graphs_difference_and_significant_values(
+def plot_condition_difference(
     FC_results_folder,
-    FC_tensor_diff,
+    average_difference_matrix,
+    significant_difference_matrix,
     FC_metric,
     percentage=0.01,
-    fdr_control=True,
     show=True,
     save=False,
 ):
 
-    # tensors have shape (n_subjects, n_channels, n_channels)
-
-    # average difference matrix across subjects
-    average_difference_matrix = np.mean(FC_tensor_diff, axis=0)
     average_difference_matrix_ordered = reorder_channels(
         average_difference_matrix,
         [f"E{idx}" for idx in range(1, 129) if f"E{idx}" in desired_channel_order],
         new_order=desired_channel_order,
     )
 
-    # check which edges have EC != EO: significantly different edges = 1 where (adjusted) p<0.05, else 0
-    stat, p = wilcoxon(FC_tensor_diff, alternative="two-sided")
-    if fdr_control:
-        p[~np.isnan(p)] = false_discovery_control(
-            p[~np.isnan(p)], method="bh"
-        )  # multiple tests correction for non nan values
-    significant_difference_matrix = np.zeros_like(p)
-    significant_difference_matrix[p < 0.05] = 1 - p[p < 0.05]
     significant_difference_matrix_ordered = reorder_channels(
         significant_difference_matrix,
         [f"E{idx}" for idx in range(1, 129) if f"E{idx}" in desired_channel_order],
@@ -628,6 +599,7 @@ def _plot(FC_matrix_plot_list, title_list, FC_metric, percentage=0.01):
     for idx, FC_matrix in enumerate(FC_matrix_plot_list):
 
         # set upper triangular part of the matrix to nan to not fill the values in the plot
+        FC_matrix = FC_matrix.astype(float, copy=True)
         rows, cols = np.triu_indices(FC_matrix.shape[0], k=0)
         FC_matrix[rows, cols] = np.nan
 

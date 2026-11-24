@@ -30,6 +30,24 @@ def binarize_fc_matrix(FC_matrix, percentage):
     return binarized_matrix
 
 
+def is_lower_triangular_matrix(matrix):
+    return bool(np.allclose(np.triu(matrix, k=0), 0))
+
+
+def reorder_channels(FC_matrix, channel_names, new_order):
+    if FC_matrix.ndim != 2 or FC_matrix.shape[0] != FC_matrix.shape[1]:
+        raise ValueError("`FC_matrix` must be square.")
+
+    if is_lower_triangular_matrix(FC_matrix):
+        FC_matrix = FC_matrix + np.tril(FC_matrix, k=-1).T
+    elif not np.allclose(FC_matrix, FC_matrix.T):
+        raise ValueError("`FC_matrix` must be symmetric or lower triangular.")
+
+    indices = [channel_names.index(channel) for channel in new_order]
+    reordered_matrix = FC_matrix[np.ix_(indices, indices)]
+    return np.tril(reordered_matrix, k=-1)
+
+
 def get_metric_name(FC_metric):
     if FC_metric == "coh":
         title = "Coh"

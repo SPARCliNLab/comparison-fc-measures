@@ -48,16 +48,16 @@ def reorder_channels(FC_matrix, channel_names, new_order):
     return np.tril(reordered_matrix, k=-1)
 
 
-def get_metric_name(FC_metric):
-    if FC_metric == "coh":
+def get_measure_name(FC_measure):
+    if FC_measure == "coh":
         title = "Coh"
-    elif FC_metric == "plv":
+    elif FC_measure == "plv":
         title = "PLV"
-    elif FC_metric == "absimcoh":
+    elif FC_measure == "absimcoh":
         title = "|iCoh|"
-    elif FC_metric == "pli":
+    elif FC_measure == "pli":
         title = "PLI"
-    elif FC_metric == "wpli":
+    elif FC_measure == "wpli":
         title = "wPLI"
 
     return title

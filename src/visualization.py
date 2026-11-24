@@ -15,7 +15,7 @@ from mne import create_info
 from mne.channels import make_standard_montage
 from mne.channels.layout import _find_topomap_coords
 
-from .helpers import get_metric_name, reorder_channels
+from .helpers import get_measure_name, reorder_channels
 
 # channel info
 desired_channel_order = [
@@ -313,11 +313,12 @@ montage = make_standard_montage("GSN-HydroCel-128")
 fc_info.set_montage(montage)
 
 
-def plot_metric_comparison(
+
+def plot_measure_comparison(
     FC_results_folder,
     mean_fc_matrices,
     significant_difference_matrices,
-    FC_metric_list,
+    FC_measure_list,
     condition,
     percentage=0.01,
     show=True,
@@ -333,7 +334,7 @@ def plot_metric_comparison(
 
     # plot mean of FC matrices
 
-    n_cols = len(FC_metric_list)
+    n_cols = len(FC_measure_list)
 
     fig = plt.figure(figsize=(11, 4))  #  do not have constrained_layout=True, otherwise ratios have no real effect
     grid = fig.add_gridspec(
@@ -356,7 +357,7 @@ def plot_metric_comparison(
 
     for ax_idx in range(n_cols):
 
-        title = get_metric_name(FC_metric_list[ax_idx])
+        title = get_measure_name(FC_measure_list[ax_idx])
 
         FC_mean = mean_fc_matrices[ax_idx]
 
@@ -392,7 +393,7 @@ def plot_metric_comparison(
             Path(
                 f"{FC_results_folder}",
                 "plots",
-                f"mean_all_metrics_{condition}_graph_percentage_{percentage}.png",
+                f"mean_all_measures_{condition}_graph_percentage_{percentage}.png",
             ),
             dpi=500,
             bbox_inches="tight",
@@ -406,8 +407,8 @@ def plot_metric_comparison(
 
     # plot significant differences
 
-    metric_pairs = list(itertools.combinations(range(len(FC_metric_list)), 2))
-    n_cols = len(metric_pairs)
+    measure_pairs = list(itertools.combinations(range(len(FC_measure_list)), 2))
+    n_cols = len(measure_pairs)
 
     fig = plt.figure(figsize=(24, 4))  #  do not have constrained_layout=True, otherwise ratios have no real effect
     grid = fig.add_gridspec(
@@ -423,10 +424,10 @@ def plot_metric_comparison(
 
     cax = fig.add_subplot(grid[:, -1])
 
-    for ax_idx, (i, j) in enumerate(metric_pairs):
+    for ax_idx, (i, j) in enumerate(measure_pairs):
         binary_matrix = significant_difference_matrices[ax_idx]
         print(
-            f"{FC_metric_list[i]} vs. {FC_metric_list[j]}: {np.count_nonzero(binary_matrix) / (n_channels * (n_channels - 1) / 2)}"
+            f"{FC_measure_list[i]} vs. {FC_measure_list[j]}: {np.count_nonzero(binary_matrix) / (n_channels * (n_channels - 1) / 2)}"
         )
 
         # matrix
@@ -436,7 +437,7 @@ def plot_metric_comparison(
             new_order=desired_channel_order,
         )
         im = plot_matrix_with_separation_lines(axes[ax_idx], binary_matrix_ordered, vmin=vmin, vmax=vmax, cmap=cmap)
-        axes[ax_idx].set_title(f"{get_metric_name(FC_metric_list[i])} vs. {get_metric_name(FC_metric_list[j])}")
+        axes[ax_idx].set_title(f"{get_measure_name(FC_measure_list[i])} vs. {get_measure_name(FC_measure_list[j])}")
 
         # scalp map
 
@@ -463,14 +464,14 @@ def plot_metric_comparison(
             Path(
                 f"{FC_results_folder}",
                 "plots",
-                f"differences_all_metrics_{condition}_graph_percentage_{percentage}.png",
+                f"differences_all_measures_{condition}_graph_percentage_{percentage}.png",
             ),
             dpi=1000,
             bbox_inches="tight",
             pad_inches=0.2,
         )
 
-    fig.suptitle(f"Significant differences across metrics")
+    fig.suptitle(f"Significant differences across measures")
 
     if not show:
         plt.close()
@@ -480,7 +481,7 @@ def plot_condition_difference(
     FC_results_folder,
     average_difference_matrix,
     significant_difference_matrix,
-    FC_metric,
+    FC_measure,
     percentage=0.01,
     show=True,
     save=False,
@@ -502,7 +503,7 @@ def plot_condition_difference(
     fig = _plot(
         [average_difference_matrix_ordered, significant_difference_matrix_ordered],
         ["Average differences", "Significant differences"],
-        FC_metric,
+        FC_measure,
         percentage=percentage,
     )
 
@@ -512,7 +513,7 @@ def plot_condition_difference(
             Path(
                 f"{FC_results_folder}",
                 "plots",
-                f"differences_{FC_metric}_graph_percentage_{percentage}.png",
+                f"differences_{FC_measure}_graph_percentage_{percentage}.png",
             ),
             dpi=1000,
             bbox_inches="tight",
@@ -553,15 +554,15 @@ def remove_axes_labels_and_make_colored_bars(axes):
         ax_bottom.set_yticks([])
 
 
-def _plot(FC_matrix_plot_list, title_list, FC_metric, percentage=0.01):
+def _plot(FC_matrix_plot_list, title_list, FC_measure, percentage=0.01):
 
-    # define vmin and vmax for the colorbar based on the FC metric
+    # define vmin and vmax for the colorbar based on the FC measure
     vmin = np.zeros(2)
     vmax = np.zeros(2)
-    if FC_metric == "imcoh":
+    if FC_measure == "imcoh":
         vmin[0] = -0.5
         vmax[0] = 0.5
-    elif FC_metric == "absimcoh":
+    elif FC_measure == "absimcoh":
         vmin[0] = -0.1
         vmax[0] = 0.1
     else:
@@ -573,7 +574,7 @@ def _plot(FC_matrix_plot_list, title_list, FC_metric, percentage=0.01):
     vmax[1] = 1
     n_ticks = [5, 3]
 
-    if FC_metric == "imcoh":
+    if FC_measure == "imcoh":
         cmap = "RdBu_r"
     else:
         # take the top half of the RdBu_r cmap as new cmap
@@ -625,7 +626,7 @@ def _plot(FC_matrix_plot_list, title_list, FC_metric, percentage=0.01):
     remove_axes_labels_and_make_colored_bars(axes)
     # create_legend(fig)
 
-    title = get_metric_name(FC_metric)
+    title = get_measure_name(FC_measure)
 
     fig.suptitle(title, fontweight="bold", x=0.5, y=1)
 

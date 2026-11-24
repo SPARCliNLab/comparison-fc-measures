@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from scipy.stats import false_discovery_control, wilcoxon
 
-from .helpers import binarize_fc_matrix
+from src.helpers import binarize_fc_matrix
 
 
 def load_subject_results(results_folder):
@@ -15,7 +15,7 @@ def load_subject_results(results_folder):
     return results
 
 
-def collect_metric_tensors(subject_results, metrics, condition, segment, binarize_percentage=None):
+def collect_measure_tensors(subject_results, metrics, condition, segment, binarize_percentage=None):
     subject_ids = list(subject_results)
     if not subject_ids:
         raise ValueError("`subject_results` must contain at least one subject.")
@@ -69,7 +69,7 @@ def significance_matrix(samples, comparison=None, fdr_control=True):
     return significant
 
 
-def summarize_metric_comparison(metric_tensors, fdr_control=True):
+def summarize_measure_comparison(metric_tensors, fdr_control=True):
     means = [np.mean(tensor, axis=0) for tensor in metric_tensors]
     significant_differences = [
         significance_matrix(metric_tensors[first], metric_tensors[second], fdr_control=fdr_control)

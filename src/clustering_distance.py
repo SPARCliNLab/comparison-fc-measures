@@ -1,5 +1,7 @@
 import numpy as np
 
+import mne
+
 from scipy.spatial.distance import squareform, pdist
 
 from sklearn.preprocessing import StandardScaler

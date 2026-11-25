@@ -20,8 +20,9 @@ THRESHOLD = 80 # Percentage threshold of spatial connections to remove (0–100 
 # ----------------------------------------------------------------------------
 # Distances between electrodes
 # ----------------------------------------------------------------------------
-montage = mne.channels.make_standard_montage("GSN-HydroCel-129")
-dist_matrix = get_electrodes_distance(montage)
+montage = "GSN-HydroCel-128"
+excluded_chs = ['E17', 'E48', 'E68', 'E73', 'E81', 'E88', 'E94', 'E119', 'E125', 'E126', 'E127', 'E128']
+dist_matrix = get_electrodes_distance(montage, exclude=excluded_chs)
 
 # ----------------------------------------------------------------------------
 input_path = ask_path("Path to the input data: ", must_exist=True)
@@ -34,18 +35,20 @@ print(f"Reading from {input_path}, writing to {output_path}")
 # ----------------------------------------------------------------------------
 # Per-participant driver
 # ----------------------------------------------------------------------------
-df = pd.DataFrame()
+rows = []
 for data_file in sorted(input_path.glob(f"*{suffix}")):
 
     subject_id = data_file.name.removesuffix(suffix)
 
     print(f"Processing subject: {subject_id}")
 
-    data = np.load(data_file, allow_pickle=False).item()
+    data = np.load(data_file, allow_pickle=True).item()
     ami_results = get_ami_per_measure(data, subject_id, measures, conditions, data_types, n_channels, dist_matrix, THRESHOLD)
 
-    row = {'Subject ID': subject_id, **{f'AMI for {measure}': value for measure, value in ami_results.items()}}
-    df.loc[len(df)] = row
+    row = {'Subject ID': subject_id, **{f'{measure}': value for measure, value in ami_results.items()}}
+    rows.append(row)
 
-df.to_excel(output_path / 'distance_ami_results.xlsx', index=False)
+# Create excel file
+df = pd.DataFrame(rows)
+df.to_excel(output_path / f'ami_results_distance-pruning_{THRESHOLD}%-removed.xlsx', index=False)
 print(f"\nAnalysis completed. Results saved to: {output_path}")

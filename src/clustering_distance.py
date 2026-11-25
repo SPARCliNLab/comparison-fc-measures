@@ -6,9 +6,15 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import AgglomerativeClustering
 from sklearn.metrics import adjusted_mutual_info_score
 
-def get_electrodes_distance(montage):
+def get_electrodes_distance(montage_name, exclude=None):
+    montage = mne.channels.make_standard_montage(montage_name)
     ch_pos = montage.get_positions()['ch_pos']
-    dist_matrix = squareform(pdist(ch_pos))
+    
+    exclude = set(exclude) if exclude is not None else set()
+
+    ch_names = [name for name in ch_pos if name not in exclude]
+    coords = np.array([ch_pos[name] for name in ch_names])
+    dist_matrix = squareform(pdist(coords))
 
     return dist_matrix
 

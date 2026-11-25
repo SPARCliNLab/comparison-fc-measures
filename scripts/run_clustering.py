@@ -34,7 +34,7 @@ for data_file in sorted(input_path.glob(f"*{suffix}")):
     data = np.load(data_file, allow_pickle=True).item()
     ami_results = get_ami_per_measure(data, subject_id, measures, conditions, data_types, n_channels=n_channels)
 
-    row = {'Subject ID': subject_id, **{f'AMI for {measure}': value for measure, value in ami_results.items()}}
+    row = {'Subject ID': subject_id, **{f'{measure}': value for measure, value in ami_results.items()}}
     rows.append(row)
 
 # Create excel file

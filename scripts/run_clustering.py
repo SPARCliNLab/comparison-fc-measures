@@ -24,18 +24,20 @@ print(f"Reading from {input_path}, writing to {output_path}")
 # ----------------------------------------------------------------------------
 # Per-participant driver
 # ----------------------------------------------------------------------------
-df = pd.DataFrame()
+rows = []
 for data_file in sorted(input_path.glob(f"*{suffix}")):
 
     subject_id = data_file.name.removesuffix(suffix)
 
     print(f"Processing subject: {subject_id}")
 
-    data = np.load(data_file, allow_pickle=False).item()
+    data = np.load(data_file, allow_pickle=True).item()
     ami_results = get_ami_per_measure(data, subject_id, measures, conditions, data_types, n_channels=n_channels)
 
     row = {'Subject ID': subject_id, **{f'AMI for {measure}': value for measure, value in ami_results.items()}}
-    df.loc[len(df)] = row
+    rows.append(row)
 
+# Create excel file
+df = pd.DataFrame(rows)
 df.to_excel(output_path / 'ami_results.xlsx', index=False)
 print(f"\nAnalysis completed. Results saved to: {output_path}")

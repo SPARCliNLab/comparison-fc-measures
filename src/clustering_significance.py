@@ -82,8 +82,8 @@ def main_wilcoxon(data_dir, data_types, measures, n_channels, alpha):
             EC_data = []
             subjs_id = []
             for subj_id, data in subjs_data.items():
-                EO_matrix = np.asarray(data[EO_key][:n_channels, :n_channels], dtype=float)
-                EC_matrix = np.asarray(data[EC_key][:n_channels, :n_channels], dtype=float)
+                EO_matrix = np.asarray(data[EO_key][n_channels, n_channels], dtype=float)
+                EC_matrix = np.asarray(data[EC_key][n_channels, n_channels], dtype=float)
 
                 EO_data.append(EO_matrix)
                 EC_data.append(EC_matrix)
@@ -93,13 +93,14 @@ def main_wilcoxon(data_dir, data_types, measures, n_channels, alpha):
             EO_stack = np.stack(EO_data, axis=0)
             EC_stack = np.stack(EC_data, axis=0)
 
-            edge_i, edge_j = np.tril_indices(n_channels, k=-1)
+            n = n_channels.stop - n_channels.start
+            edge_i, edge_j = np.tril_indices(n, k=-1)
 
             # Wilcoxon test
-            _, pvals_matrix, pvalues, edge_indices = run_wilcoxon(EO_stack, EC_stack, n_channels, edge_i, edge_j)
+            _, pvals_matrix, pvalues, edge_indices = run_wilcoxon(EO_stack, EC_stack, n, edge_i, edge_j)
 
             # FDR correction
-            pvals_fdr_matrix = run_fdr_correction(pvalues, alpha, edge_indices, edge_i, edge_j, n_channels)
+            pvals_fdr_matrix = run_fdr_correction(pvalues, alpha, edge_indices, edge_i, edge_j, n)
 
             stats_results[f'{data_type}_{measure}']['wilcoxon_pvalues'] = pvals_matrix
             stats_results[f'{data_type}_{measure}']['wilcoxon_pvalues_fdr'] = pvals_fdr_matrix

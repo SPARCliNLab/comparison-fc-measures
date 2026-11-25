@@ -4,8 +4,6 @@ from src.clustering_distance import get_electrodes_distance, get_ami_per_measure
 import numpy as np
 import pandas as pd
 
-import mne
-
 # ----------------------------------------------------------------------------
 # Parameters to fine-tune
 # ----------------------------------------------------------------------------

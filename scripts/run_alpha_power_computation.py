@@ -13,13 +13,13 @@ from src.alpha_power_computation import compute_ialpha_power_per_channel_and_cha
 N_SEGMENTS = 4
 
 # file in which iAPF is stored, must have at least two columns: "Subject ID" and "iapf"
-file_name = Path("/Users/p70097687/Documents/Research/neuromark/05_SuperSEN_copy/26-05-24_iapf_and_delay.xlsx")
+file_name = Path("Z:/Code/Codes_SPARCliN/neuromark/05_SuperSEN_copy/26-05-24_iapf_and_delay.xlsx")
 
 # ----------------------------------------------------------------------------
-input_path = ask_path("Path to the input data: ", must_exist=True)
+input_path = Path("Z:/Code/Codes_SPARCliN/neuromark/05_SuperSEN_copy/Cropped_Preprocessed+shift_EEGs/files_21-11-2026")  # ask_path("Path to the input data: ", must_exist=True)
 suffix = "_preprocessed.fif"
 
-output_path = ask_path("Path to save the output: ")
+output_path = Path("Z:/Code/Codes_SPARCliN/neuromark/05_SuperSEN_copy/FC_results/freqs_ialpha_peak/FC_21-11-2026/10s_segments/ialpha_power_test")  # ask_path("Path to save the output: ")
 output_path.mkdir(parents=True, exist_ok=True)
 print(f"Reading from {input_path}, writing to {output_path}")
 
@@ -46,7 +46,7 @@ for eeg_file in sorted(input_path.glob(f"*{suffix}")):
     print(f"Processing {file_name}...")
 
     # Load data
-    eeg = mne.io.read_raw_fif(file_name, preload=True)
+    eeg = mne.io.read_raw_fif(eeg_file, preload=True)
 
     # Extract fixed-length segments
     segments_per_condition = extract_segments(
@@ -60,10 +60,14 @@ for eeg_file in sorted(input_path.glob(f"*{suffix}")):
 
     segments_per_condition = {task: arr[:N_SEGMENTS] for task, arr in segments_per_condition.items()}
 
-    # Compute alpha power
-    alpha_power, alpha_power_matrix = compute_ialpha_power_per_channel_and_channel_pair(
-        eeg, segments_per_condition, FREQS[file_name], conn_modes=["segment", "concat"], tfr_parameters=[1, 5]
-    )
+    try:
+        # Compute alpha power
+        alpha_power, alpha_power_matrix = compute_ialpha_power_per_channel_and_channel_pair(
+            eeg, segments_per_condition, FREQS[file_name], conn_modes=["segment", "concat"], tfr_parameters=[1, 5]
+        )
+    except KeyError:
+        print(f"No iAPF known for subject {file_name}. Skip to the next subject.")
+        continue
 
     # --- Save results ---
     np.save(

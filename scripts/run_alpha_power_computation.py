@@ -10,18 +10,28 @@ from src.alpha_power_computation import compute_ialpha_power_per_channel_and_cha
 # ----------------------------------------------------------------------------
 # Parameters to fine-tune
 # ----------------------------------------------------------------------------
+
+conditions = {"EO": "eyes open", "EC": "eyes closed"}
+
+# length of each segment to use
+time_window = (0, 10)
 N_SEGMENTS = 4
 
 # file in which iAPF is stored, must have at least two columns: "Subject ID" and "iapf"
 file_name = Path("Z:/Code/Codes_SPARCliN/neuromark/05_SuperSEN_copy/26-05-24_iapf_and_delay.xlsx")
 
-# ----------------------------------------------------------------------------
-input_path = Path("Z:/Code/Codes_SPARCliN/neuromark/05_SuperSEN_copy/Cropped_Preprocessed+shift_EEGs/files_21-11-2026")  # ask_path("Path to the input data: ", must_exist=True)
+input_path = Path(
+    "Z:/Code/Codes_SPARCliN/neuromark/05_SuperSEN_copy/Cropped_Preprocessed+shift_EEGs/files_21-11-2026"
+)  # ask_path("Path to the input data: ", must_exist=True)
 suffix = "_preprocessed.fif"
 
-output_path = Path("Z:/Code/Codes_SPARCliN/neuromark/05_SuperSEN_copy/FC_results/freqs_ialpha_peak/FC_21-11-2026/10s_segments/ialpha_power_test")  # ask_path("Path to save the output: ")
+output_path = Path(
+    "Z:/Code/Codes_SPARCliN/neuromark/05_SuperSEN_copy/FC_results/freqs_ialpha_peak/FC_21-11-2026/10s_segments/ialpha_power_test"
+)  # ask_path("Path to save the output: ")
 output_path.mkdir(parents=True, exist_ok=True)
 print(f"Reading from {input_path}, writing to {output_path}")
+
+# ----------------------------------------------------------------------------
 
 data_file = pd.read_excel(file_name)
 
@@ -34,7 +44,6 @@ for s_idx, subject_id in enumerate(data_file["Subject ID"]):
 # Per-participant driver
 # ----------------------------------------------------------------------------
 for eeg_file in sorted(input_path.glob(f"*{suffix}")):
-
     file_name = eeg_file.name.removesuffix(suffix)
     output_file_power = output_path / f"{file_name}_ialpha_power.npy"  # Optional: change name and/or extension
     output_file_power_matrix = output_path / f"{file_name}_ialpha_power_matrix.npy"
@@ -49,9 +58,7 @@ for eeg_file in sorted(input_path.glob(f"*{suffix}")):
     eeg = mne.io.read_raw_fif(eeg_file, preload=True)
 
     # Extract fixed-length segments
-    segments_per_condition = extract_segments(
-        eeg, conditions={"EO": "eyes open", "EC": "eyes closed"}, time_window=(0, 15), picks=None
-    )
+    segments_per_condition = extract_segments(eeg, conditions, time_window, picks=None)
 
     # Same number of segments for both conditions
     if min(len(segments_per_condition["EO"]), len(segments_per_condition["EC"])) < N_SEGMENTS:

@@ -24,6 +24,7 @@ band = "ialpha"
 conn_measures = ["coh", "absimcoh", "plv", "pli", "wpli"]
 conn_modes = ["segment", "concat"]
 n_segments = 4
+n_channels = 116
 
 # ----------------------------------------------------------------------------
 input_path = ask_path("Path to the input data: ", must_exist=True)
@@ -42,7 +43,7 @@ if "concat" in conn_modes:
     segments.append("concat")
 
 save_alpha_power_and_fc_for_all_subjects_in_one_file(
-    input_path, segments, conn_measures, conditions, n_channels=116, band=band
+    input_path, segments, conn_measures, conditions, n_channels, band
 )
 
 
@@ -54,7 +55,7 @@ subject_ids = [x.name for x in sorted(Path(input_path, "data").glob(f"*{suffix}"
 n_subjects = len(subject_ids)
 
 corrected_metric_fc_difference = compute_alpha_power_corrected_connectivity(
-    input_path, segments, conn_measures, conditions, n_subjects, n_channels=116, band=band
+    input_path, segments, conn_measures, conditions, n_subjects, n_channels, band
 )
 
 for s_idx, fc_file in enumerate(subject_ids):

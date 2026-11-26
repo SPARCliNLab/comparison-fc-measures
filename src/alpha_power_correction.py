@@ -81,9 +81,9 @@ def save_alpha_power_and_fc_for_all_subjects_in_one_file(
             alpha_power_matrix[condition][segment] = np.zeros((len(subject_ids), n_channels, n_channels))
             for s_idx, subject_id in enumerate(subject_ids):
                 # load alpha power
-                alpha_power[condition][segment][s_idx, :] = alpha_power_dict[subject_id][f"{condition}"][f"{segment}"]
+                alpha_power[condition][segment][s_idx, :] = alpha_power_dict[subject_id][f"{condition}_{segment}"]
                 alpha_power_matrix[condition][segment][s_idx, :, :] = alpha_power_matrix_dict[subject_id][
-                    f"{condition}"][f"{segment}"
+                    f"{condition}_{segment}"
                 ]
 
     np.save(

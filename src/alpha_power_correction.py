@@ -8,7 +8,7 @@ def save_alpha_power_and_fc_for_all_subjects_in_one_file(
 ):
     # now load individual alpha power and FC per channel per subject
     subject_ids = [
-        x.name.split("_")[0] + "_" + x.name.split("_")[1]
+        x.name.removesuffix("_FCresults.npy")
         for x in Path(FC_results_folder, "data").glob("*.npy")
         if x.name.endswith("_FCresults.npy")
     ]
@@ -111,6 +111,8 @@ def compute_alpha_power_corrected_connectivity(
     corrected_metric_fc_difference = {}
 
     for measure in conn_measures:
+        print(f"Computing alpha power corrected connectivity for measure: {measure}")
+
         # load fc per channel pair
         fc_matrix = np.load(
             Path(

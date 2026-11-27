@@ -42,10 +42,11 @@ if "segment" in conn_modes:
 if "concat" in conn_modes:
     segments.append("concat")
 
+print("Saving alpha power and FC for all subjects in one file...")
 save_alpha_power_and_fc_for_all_subjects_in_one_file(
     input_path, segments, conn_measures, conditions, n_channels, band
 )
-
+print("Done...")
 
 # ----------------------------------------------------------------------------
 # Per-participant driver

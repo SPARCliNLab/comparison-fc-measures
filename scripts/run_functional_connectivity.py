@@ -1,52 +1,40 @@
-from src.preprocessing import ask_path
-from src.functional_connectivity import extract_segments, compute_connectivity
-
 import mne
 import numpy as np
 
-# ----------------------------------------------------------------------------
-# Parameters to fine-tune
-# ----------------------------------------------------------------------------
-N_SEGMENTS = 4
+from scripts.pipeline_config import PipelineConfig
+from scripts.pipeline_helpers import frequency_for_recording, input_files, subject_frequencies
+from src.functional_connectivity import extract_segments, compute_connectivity
 
-FREQ = 9
 
-# ----------------------------------------------------------------------------
-input_path = ask_path("Path to the input data: ", must_exist=True)
-suffix = '_preprocessed.fif'
+def run(config):
+    suffix = "_preprocessed.fif"
+    eeg_files = input_files(config.preprocessed_path, f"*{suffix}")
+    frequencies = subject_frequencies(config)
+    config.fc_path.mkdir(parents=True, exist_ok=True)
+    print(f"Reading from {config.preprocessed_path}, writing to {config.fc_path}")
 
-output_path = ask_path("Path to save the output: ")
-output_path.parent.mkdir(parents=True, exist_ok=True)
-print(f"Reading from {input_path}, writing to {output_path}")
+    for eeg_file in eeg_files:
 
-# ----------------------------------------------------------------------------
-# Per-participant driver
-# ----------------------------------------------------------------------------
-for eeg_file in sorted(input_path.glob(f"*{suffix}")):
+        subject_name = eeg_file.name.removesuffix(suffix)
+        output_file = config.fc_path / f"{subject_name}_FCresults.npy"
+        if output_file.exists():
+            print(f"Skipping {subject_name}: output already exists")
+            continue
+        frequency = frequency_for_recording(frequencies, subject_name, config)
+        print(f"Processing {subject_name} with age-dependent APF of {frequency} Hz...")
 
-    file_name = eeg_file.name.removesuffix(suffix)
-    output_file = output_path / f"{file_name}_FCresults.npy"    # Optional: change name and/or extension
+        # Load preprocessed data
+        eeg = mne.io.read_raw_fif(eeg_file, preload=True)
+        segments = extract_segments(eeg, config.conditions, config.time_window, picks=None)
+        if not segments or any(len(segments[condition]) < config.n_segments for condition in config.conditions):
+            print(f"Skipping {subject_name}, not enough segments")
+            continue
+        segments = {task: arr[:config.n_segments] for task, arr in segments.items()}
+        fc_results = compute_connectivity(
+            eeg, segments, frequency, config.conn_modes, config.tfr_parameters, config.conn_measures
+        )
+        np.save(output_file, fc_results)
 
-    if output_file.exists():
-        print(f"Skipping {file_name}: output already exists")
-        continue
 
-    print(f"Processing {file_name}...")
-
-    # Load data
-    eeg = mne.io.read_raw_fif(file_name, preload=True)
-
-    # Extract fixed-length segments
-    segments_per_condition = extract_segments(eeg, conditions={'EO': 'eyes open', 'EC': 'eyes closed'}, time_window=(0, 15), picks=None)
-
-    # Same number of segments for both conditions
-    if min(len(segments_per_condition['EO']), len(segments_per_condition['EC'])) < N_SEGMENTS:
-        print(f'Skipping {file_name}, not enough segments')
-        continue
-
-    segments_per_condition = {task: arr[:N_SEGMENTS] for task, arr in segments_per_condition.items()}
-
-    fc_results = compute_connectivity(eeg, segments_per_condition, FREQ, conn_modes=['segment', 'concat'], tfr_parameters=[1, 5], conn_measures=['coh', 'cohy', 'plv', 'pli', 'wpli'])
-
-    # --- Save results ---
-    np.save(output_file, fc_results)
+if __name__ == "__main__":
+    run(PipelineConfig())

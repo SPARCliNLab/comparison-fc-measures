@@ -1,80 +1,46 @@
-# there must be a better way of importing than this, but the only alternative I know is making the project a Python package and installing it, and maybe that's a bit too much for now
+import numpy as np
 
-import sys
-from pathlib import Path
-
-project_root = next(path for path in (Path.cwd(), *Path.cwd().parents) if (path / "src").is_dir())
-sys.path.insert(0, str(project_root))
-
-
-from src.preprocessing import ask_path
+from scripts.pipeline_config import PipelineConfig
+from scripts.pipeline_helpers import input_files
 from src.alpha_power_correction import (
     save_alpha_power_and_fc_for_all_subjects_in_one_file,
     compute_alpha_power_corrected_connectivity,
 )
 
-import numpy as np
 
-# ----------------------------------------------------------------------------
-# Parameters to fine-tune
-# ----------------------------------------------------------------------------
+def run(config):
+    
+    suffix = "_FCresults.npy"
+    fc_files = input_files(config.fc_path, f"*{suffix}")
+    if not config.alpha_power_path.is_dir():
+        raise FileNotFoundError(f"Alpha-power directory does not exist: {config.alpha_power_path}")
+    segments = [f"segment{i}" for i in range(config.n_segments)] if "segment" in config.conn_modes else []
+    if "concat" in config.conn_modes:
+        segments.append("concat")
 
-conditions = {"EO": "eyes open", "EC": "eyes closed"}
-band = "ialpha"
-conn_measures = ["coh", "absimcoh", "plv", "pli", "wpli"]
-conn_modes = ["segment", "concat"]
-n_segments = 4
-n_channels = 116
+    output_path = config.results_path / f"{config.band}_power_corrected_data"
+    output_path.mkdir(parents=True, exist_ok=True)
+    print(f"Reading from {config.fc_path} and {config.alpha_power_path}, writing to {output_path}")
 
-# ----------------------------------------------------------------------------
-input_path = ask_path("Path to the input data: ", must_exist=True)
-suffix = "_FCresults.npy"
-
-output_path = input_path / f"{band}_power_corrected_data"
-output_path.mkdir(parents=True, exist_ok=True)
-print(f"Reading from {input_path}, writing to {output_path}")
-
-# first, save alpha power and FC for all subjects in one file, as the files will be needed afterwards
-
-segments = []
-if "segment" in conn_modes:
-    segments.extend([f"segment{i}" for i in range(n_segments)])
-if "concat" in conn_modes:
-    segments.append("concat")
-
-print("Saving alpha power and FC for all subjects in one file...")
-save_alpha_power_and_fc_for_all_subjects_in_one_file(
-    input_path, segments, conn_measures, conditions, n_channels, band
-)
-print("Done...")
-
-# ----------------------------------------------------------------------------
-# Per-participant driver
-# ----------------------------------------------------------------------------
-
-subject_ids = [x.name for x in sorted(Path(input_path, "data").glob(f"*{suffix}"))]
-n_subjects = len(subject_ids)
-
-corrected_metric_fc_difference = compute_alpha_power_corrected_connectivity(
-    input_path, segments, conn_measures, conditions, n_subjects, n_channels, band
-)
-
-for s_idx, fc_file in enumerate(subject_ids):
-
-    file_name = fc_file.removesuffix(suffix)
-    output_file = output_path / f"{file_name}_FCresults.npy"  # Optional: change name and/or extension
-
-    corrected_subject_fc_dict = {}
-    for measure in conn_measures:
-        for segment in segments:
-            try:
-                corrected_subject_fc_dict[f"difference_{segment}_{measure}"] = corrected_metric_fc_difference[measure][
-                    segment
-                ][s_idx, :, :]
-            except KeyError:  # if segment does not exist
-                print(f"{file_name} {segment} does not exist")
-
-    np.save(
-        output_file,
-        corrected_subject_fc_dict,
+    # first, save alpha power and FC for all subjects in one file, as the files will be needed afterwards
+    save_alpha_power_and_fc_for_all_subjects_in_one_file(
+        config.fc_path, segments, config.conn_measures, config.conditions, config.n_channels, config.band,
+        fc_data_path=config.fc_path, alpha_power_path=config.alpha_power_path,
     )
+
+    # compute alpha-power corrected connectivity (needs all subjects data)
+    corrected = compute_alpha_power_corrected_connectivity(
+        config.fc_path, segments, config.conn_measures, config.conditions, len(fc_files), config.n_channels, config.band,
+        alpha_power_path=config.alpha_power_path,
+    )
+    for s_index, fc_file in enumerate(fc_files):
+        subject_name = fc_file.name.removesuffix(suffix)
+        corrected_fc_results = {
+            f"difference_{segment}_{measure}": corrected[measure][segment][s_index, :, :]
+            for measure in config.conn_measures for segment in segments
+        }
+        np.save(output_path / f"{subject_name}_FCresults.npy", corrected_fc_results)
+
+
+if __name__ == "__main__":
+    run(PipelineConfig())

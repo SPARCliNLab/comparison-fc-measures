@@ -10,7 +10,7 @@ def run(config):
     suffix = "_FCresults.npy"
     fc_files = input_files(config.fc_path, f"*{suffix}")
     
-    output_path = config.results_path / "clustering"
+    output_path = config.clustering_results_path
     output_path.mkdir(parents=True, exist_ok=True)
     print(f"Reading from {config.fc_path}, writing to {output_path}")
     data_types = [f"segment{x}" for x in range(config.n_segments)]

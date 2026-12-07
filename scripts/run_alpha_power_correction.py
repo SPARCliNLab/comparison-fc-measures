@@ -18,7 +18,7 @@ def run(config):
     if "concat" in config.conn_modes:
         segments.append("concat")
 
-    output_path = config.results_path / f"{config.band}_power_corrected_data"
+    output_path = config.corrected_fc_path
     output_path.mkdir(parents=True, exist_ok=True)
     print(f"Reading from {config.fc_path} and {config.alpha_power_path}, writing to {output_path}")
 

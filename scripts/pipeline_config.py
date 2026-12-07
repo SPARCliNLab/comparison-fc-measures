@@ -12,7 +12,8 @@ class PipelineConfig:
     preprocessed_path: Path | None = None
     fc_path: Path | None = None
     alpha_power_path: Path | None = None
-    results_path: Path | None = None
+    corrected_fc_path: Path | None = None
+    clustering_results_path: Path | None = None
     participants_file: Path | None = None
     apf_age_file: Path | None = None
 
@@ -58,17 +59,16 @@ class PipelineConfig:
     def __post_init__(self):
         self.data_path = Path(self.data_path).expanduser()
         defaults = {
-            "raw_path": self.data_path / "raw",
-            "preprocessed_path": self.data_path / "preprocessed",
-            "fc_path": self.data_path / "FC",
-            "results_path": self.data_path / "results",
+            "raw_path": self.data_path / "01_raw",
+            "preprocessed_path": self.data_path / "02_preprocessed",
+            "fc_path": self.data_path / "03_FC",
+            "alpha_power_path": self.data_path / "04_alpha_power",
+            "corrected_fc_path": self.data_path / "05_alpha_power_corrected_FC",
+            "clustering_results_path": self.data_path / "06_clustering_results",
             "participants_file": self.data_path / "participants.tsv",
             "apf_age_file": self.data_path / "age_dependent_apf.xlsx",
         }
         for name, default in defaults.items():
             value = getattr(self, name)
             setattr(self, name, Path(value).expanduser() if value is not None else default)
-        self.alpha_power_path = (
-            Path(self.alpha_power_path).expanduser()
-            if self.alpha_power_path is not None else self.fc_path / "ialpha_power"
-        )
+        

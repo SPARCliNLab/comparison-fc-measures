@@ -7,8 +7,8 @@ def save_alpha_power_and_fc_for_all_subjects_in_one_file(
     FC_results_folder, segments, conn_measures, conditions, n_channels, band,
     fc_data_path=None, alpha_power_path=None,
 ):
-    fc_data_path = Path(fc_data_path) if fc_data_path is not None else Path(FC_results_folder, "data")
-    alpha_power_path = Path(alpha_power_path) if alpha_power_path is not None else Path(FC_results_folder, f"{band}_power")
+    fc_data_path = Path(fc_data_path) if fc_data_path is not None else Path(FC_results_folder)
+    alpha_power_path = Path(alpha_power_path) if alpha_power_path is not None else Path(FC_results_folder.parent, f"{band}_power")
     # now load individual alpha power and FC per channel per subject
     subject_ids = [
         x.name.removesuffix("_FCresults.npy")
@@ -60,7 +60,7 @@ def save_alpha_power_and_fc_for_all_subjects_in_one_file(
 
         np.save(
             Path(
-                alpha_power_path,
+                fc_data_path,
                 f"{measure}_{band}_for_all_subjects.npy",
             ),
             fc,
@@ -99,8 +99,9 @@ def save_alpha_power_and_fc_for_all_subjects_in_one_file(
 
 def compute_alpha_power_corrected_connectivity(
     FC_results_folder, segments, conn_measures, conditions, n_subjects,n_channels, band,
-    alpha_power_path=None,
+    fc_data_path=None, alpha_power_path=None,
 ):
+    fc_data_path = Path(fc_data_path) if fc_data_path is not None else Path(FC_results_folder)
     alpha_power_path = Path(alpha_power_path) if alpha_power_path is not None else Path(FC_results_folder, f"{band}_power")
 
     # load mean alpha power per channel pair
@@ -117,7 +118,7 @@ def compute_alpha_power_corrected_connectivity(
         # load fc per channel pair
         fc_matrix = np.load(
             Path(
-                alpha_power_path,
+                fc_data_path,
                 f"{measure}_{band}_for_all_subjects.npy",
             ),
             allow_pickle=True,

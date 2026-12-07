@@ -8,14 +8,24 @@ from src.preprocessing import find_bad_channels, reject_artifact_epochs
 
 
 def run(config):
-    eeg_files = input_files(config.raw_path, f"*{config.raw_suffix}")
+    eeg_folders = input_files(config.raw_path, '*')
+
+    # keep only folders (no files)
+    eeg_folders = [f for f in eeg_folders if f.is_dir()]
+
     output_path = config.preprocessed_path
     output_path.mkdir(parents=True, exist_ok=True)
     print(f"Reading from {config.raw_path}, writing to {output_path}")
 
     epochs_reports = {}
-    for eeg_file in eeg_files:
-        subject_id = eeg_file.name.removesuffix(config.raw_suffix)
+    for eeg_folder in eeg_folders:
+        # find the EEG file in the subfolder
+        eeg_file = eeg_folder / "eeg" / f"{eeg_folder.name}{config.recording_suffix}{config.raw_suffix}"
+        if not eeg_file.exists():
+            print(f"Check the path of the EEG file: EEG file not found for subject {eeg_folder.name}")
+            continue
+
+        subject_id = eeg_file.name.removesuffix(config.raw_suffix).removesuffix(config.recording_suffix)
         output_file = output_path / f"{subject_id}_preprocessed.fif"
         if output_file.exists():
             print(f"Preprocessed file already exists for subject {subject_id}, continue with next subject")
@@ -23,8 +33,13 @@ def run(config):
 
         print(f"Preprocessing subject: {subject_id}")
 
-        # Step 1. Load data
-        raw = mne.io.read_raw_eeglab(eeg_file, preload=True)
+        # Step 1. Load data (some files throw errors when loading)
+        try:
+            raw = mne.io.read_raw_eeglab(eeg_file, preload=True)
+        except Exception as e:
+            print(f"Error loading EEG file for subject {subject_id}: {e}")
+            continue
+
         raw.pick("eeg")
         raw.set_montage(config.montage, on_missing="raise")
         raw.resample(config.sfreq_new)

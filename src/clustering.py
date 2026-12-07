@@ -4,7 +4,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import AgglomerativeClustering
 from sklearn.metrics import adjusted_mutual_info_score
 
-def _build_feature_matrix(data, file_name, conditions, data_types, measure, n_channels):
+def _build_feature_matrix(data, file_name, conditions, data_types, measure, channel_idx):
     X, labels = [], []
     for condition in conditions:
         for data_type in data_types:
@@ -13,7 +13,7 @@ def _build_feature_matrix(data, file_name, conditions, data_types, measure, n_ch
                 raise KeyError(f"Missing key '{key}' in subject '{file_name}'")
                 
             conn_matrix = data[key]
-            conn_matrix = conn_matrix[n_channels, n_channels]
+            conn_matrix = conn_matrix[channel_idx, channel_idx]
 
             idx = np.tril_indices_from(conn_matrix, k=-1)       # Vectorise lower triangle (excluding diagonal)
 
@@ -43,11 +43,11 @@ def _ami_clustering(X, true_labels, linkage, standardize=False):
 
     return ami
 
-def get_ami_per_measure(data, file_name, measures, conditions, data_types, n_channels):
+def get_ami_per_measure(data, file_name, measures, conditions, data_types, channel_idx):
     
     ami_per_measure = {}
     for measure in measures:
-        X, true_labels = _build_feature_matrix(data, file_name, conditions, data_types, measure, n_channels)
+        X, true_labels = _build_feature_matrix(data, file_name, conditions, data_types, measure, channel_idx)
         ami = _ami_clustering(X, true_labels, linkage='ward')
         ami_per_measure[measure] = ami
         

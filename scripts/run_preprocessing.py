@@ -15,13 +15,13 @@ def run(config):
 
     epochs_reports = {}
     for eeg_file in eeg_files:
-        subject_name = eeg_file.name.removesuffix(config.raw_suffix)
-        output_file = output_path / f"{subject_name}_preprocessed.fif"
+        subject_id = eeg_file.name.removesuffix(config.raw_suffix)
+        output_file = output_path / f"{subject_id}_preprocessed.fif"
         if output_file.exists():
-            print(f"Preprocessed file already exists for subject {subject_name}, continue with next subject")
+            print(f"Preprocessed file already exists for subject {subject_id}, continue with next subject")
             continue
 
-        print(f"Preprocessing subject: {subject_name}")
+        print(f"Preprocessing subject: {subject_id}")
 
         # Step 1. Load data
         raw = mne.io.read_raw_eeglab(eeg_file, preload=True)
@@ -63,7 +63,7 @@ def run(config):
         if not eeg_preprocessed:
             continue
 
-        epochs_reports[subject_name] = report
+        epochs_reports[subject_id] = report
 
         # Step 7. Interpolate bad channels
         eeg_preprocessed.interpolate_bads(reset_bads=True)

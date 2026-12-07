@@ -4,12 +4,15 @@ from scipy.linalg import lstsq
 
 
 def save_alpha_power_and_fc_for_all_subjects_in_one_file(
-    FC_results_folder, segments, conn_measures, conditions, n_channels, band="ialpha"
+    FC_results_folder, segments, conn_measures, conditions, n_channels, band,
+    fc_data_path=None, alpha_power_path=None,
 ):
+    fc_data_path = Path(fc_data_path) if fc_data_path is not None else Path(FC_results_folder, "data")
+    alpha_power_path = Path(alpha_power_path) if alpha_power_path is not None else Path(FC_results_folder, f"{band}_power")
     # now load individual alpha power and FC per channel per subject
     subject_ids = [
         x.name.removesuffix("_FCresults.npy")
-        for x in Path(FC_results_folder, "data").glob("*.npy")
+        for x in sorted(fc_data_path.glob("*.npy"))
         if x.name.endswith("_FCresults.npy")
     ]
 
@@ -19,21 +22,19 @@ def save_alpha_power_and_fc_for_all_subjects_in_one_file(
     alpha_power_matrix_dict = {}
     for subject_id in subject_ids:
         fc_dict[subject_id] = np.load(
-            Path(FC_results_folder, "data", f"{subject_id}_FCresults.npy"),
+            Path(fc_data_path, f"{subject_id}_FCresults.npy"),
             allow_pickle=True,
         ).item()
         alpha_power_dict[subject_id] = np.load(
             Path(
-                FC_results_folder,
-                f"{band}_power",
+                alpha_power_path,
                 f"{subject_id}_{band}_power.npy",
             ),
             allow_pickle=True,
         ).item()
         alpha_power_matrix_dict[subject_id] = np.load(
             Path(
-                FC_results_folder,
-                f"{band}_power",
+                alpha_power_path,
                 f"{subject_id}_{band}_power_matrix.npy",
             ),
             allow_pickle=True,
@@ -59,8 +60,7 @@ def save_alpha_power_and_fc_for_all_subjects_in_one_file(
 
         np.save(
             Path(
-                FC_results_folder,
-                f"{band}_power",
+                alpha_power_path,
                 f"{measure}_{band}_for_all_subjects.npy",
             ),
             fc,
@@ -87,24 +87,25 @@ def save_alpha_power_and_fc_for_all_subjects_in_one_file(
                 ]
 
     np.save(
-        Path(FC_results_folder, f"{band}_power", f"{band}_power_for_all_subjects.npy"),
+        Path(alpha_power_path, f"{band}_power_for_all_subjects.npy"),
         alpha_power,
     )
 
     np.save(
-        Path(FC_results_folder, f"{band}_power", f"{band}_power_matrix_for_all_subjects.npy"),
+        Path(alpha_power_path, f"{band}_power_matrix_for_all_subjects.npy"),
         alpha_power_matrix,
     )
 
 
 def compute_alpha_power_corrected_connectivity(
-    FC_results_folder, segments, conn_measures, conditions, n_subjects,n_channels, band="ialpha"
+    FC_results_folder, segments, conn_measures, conditions, n_subjects,n_channels, band,
+    alpha_power_path=None,
 ):
-
+    alpha_power_path = Path(alpha_power_path) if alpha_power_path is not None else Path(FC_results_folder, f"{band}_power")
 
     # load mean alpha power per channel pair
     alpha_power_matrix = np.load(
-        Path(FC_results_folder, f"{band}_power", f"{band}_power_matrix_for_all_subjects.npy"),
+        Path(alpha_power_path, f"{band}_power_matrix_for_all_subjects.npy"),
         allow_pickle=True,
     ).item()
 
@@ -116,8 +117,7 @@ def compute_alpha_power_corrected_connectivity(
         # load fc per channel pair
         fc_matrix = np.load(
             Path(
-                FC_results_folder,
-                f"{band}_power",
+                alpha_power_path,
                 f"{measure}_{band}_for_all_subjects.npy",
             ),
             allow_pickle=True,
@@ -181,4 +181,3 @@ def compute_alpha_power_corrected_connectivity(
         corrected_metric_fc_difference[measure] = corrected_fc_difference
 
     return corrected_metric_fc_difference
-

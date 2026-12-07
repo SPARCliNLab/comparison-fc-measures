@@ -15,19 +15,19 @@ def run(config):
 
     for eeg_file in eeg_files:
 
-        subject_name = eeg_file.name.removesuffix(suffix)
-        output_file = config.fc_path / f"{subject_name}_FCresults.npy"
+        subject_id = eeg_file.name.removesuffix(suffix)
+        output_file = config.fc_path / f"{subject_id}_FCresults.npy"
         if output_file.exists():
-            print(f"Skipping {subject_name}: output already exists")
+            print(f"Skipping {subject_id}: output already exists")
             continue
-        frequency = frequency_for_recording(frequencies, subject_name, config)
-        print(f"Processing {subject_name} with age-dependent APF of {frequency} Hz...")
+        frequency = frequency_for_recording(frequencies, subject_id, config)
+        print(f"Processing {subject_id} with age-dependent APF of {frequency} Hz...")
 
         # Load preprocessed data
         eeg = mne.io.read_raw_fif(eeg_file, preload=True)
         segments = extract_segments(eeg, config.conditions, config.time_window, picks=None)
         if not segments or any(len(segments[condition]) < config.n_segments for condition in config.conditions):
-            print(f"Skipping {subject_name}, not enough segments")
+            print(f"Skipping {subject_id}, not enough segments")
             continue
         segments = {task: arr[:config.n_segments] for task, arr in segments.items()}
         fc_results = compute_connectivity(

@@ -4,7 +4,7 @@ import numpy as np
 from scripts.pipeline_config import PipelineConfig
 from scripts.pipeline_helpers import frequency_for_recording, input_files, subject_frequencies
 from src.functional_connectivity import extract_segments
-from src.alpha_power_computation import compute_ialpha_power_per_channel_and_channel_pair
+from src.alpha_power_computation import compute_alpha_power_per_channel_and_channel_pair
 
 
 def run(config):
@@ -15,17 +15,17 @@ def run(config):
     print(f"Reading from {config.preprocessed_path}, writing to {config.alpha_power_path}")
 
     for eeg_file in eeg_files:
-        subject_name = eeg_file.name.removesuffix(suffix)
-        output_file_power = config.alpha_power_path / f"{subject_name}_ialpha_power.npy"
-        output_file_power_matrix = config.alpha_power_path / f"{subject_name}_ialpha_power_matrix.npy"
+        subject_id = eeg_file.name.removesuffix(suffix)
+        output_file_power = config.alpha_power_path / f"{subject_id}_{config.band}_power.npy"
+        output_file_power_matrix = config.alpha_power_path / f"{subject_id}_{config.band}_power_matrix.npy"
 
         if output_file_power.exists() and output_file_power_matrix.exists():
-            print(f"Skipping {subject_name}: output already exists")
+            print(f"Skipping {subject_id}: output already exists")
             continue
 
-        frequency = frequency_for_recording(frequencies, subject_name, config)
+        frequency = frequency_for_recording(frequencies, subject_id, config)
 
-        print(f"Processing {subject_name} with age-dependent APF of {frequency} Hz...")
+        print(f"Processing {subject_id} with age-dependent APF of {frequency} Hz...")
 
         # Load preprocessed data
         eeg = mne.io.read_raw_fif(eeg_file, preload=True)
@@ -33,12 +33,12 @@ def run(config):
 
         # Same number of segments for both conditions
         if not segments or any(len(segments[condition]) < config.n_segments for condition in config.conditions):
-            print(f"Skipping {subject_name}, not enough segments")
+            print(f"Skipping {subject_id}, not enough segments")
             continue
         segments = {task: arr[:config.n_segments] for task, arr in segments.items()}
 
         # Compute power at the age-depndent APF
-        power, matrix = compute_ialpha_power_per_channel_and_channel_pair(
+        power, matrix = compute_alpha_power_per_channel_and_channel_pair(
             eeg, segments, frequency, config.conn_modes, config.tfr_parameters
         )
         np.save(output_file_power, power)

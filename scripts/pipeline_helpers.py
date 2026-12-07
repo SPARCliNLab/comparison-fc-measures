@@ -17,7 +17,7 @@ def input_files(path, pattern):
 def read_table(path):
     path = Path(path)
     if path.suffix.lower() == ".tsv":
-        return pd.read_csv(path) # TODO: Check if necessary: , sep="\t")
+        return pd.read_csv(path, sep="\t")
     if path.suffix.lower() == ".csv":
         return pd.read_csv(path)
     if path.suffix.lower() in (".xlsx", ".xls"):
@@ -32,7 +32,7 @@ def subject_frequencies(config):
         (participants, [config.participant_id_column, config.participant_age_column], config.participants_file),
         (lookup, [config.apf_age_column, config.apf_frequency_column], config.apf_age_file),
     ):
-        missing = set(columns) - set(table.columns)  # TODO: not sure if this works when table has more columns than the two
+        missing = set(columns) - set(table.columns)
         if missing:
             raise ValueError(f"Missing columns {sorted(missing)} in {path}")
     subject_ids = participants[config.participant_id_column]

@@ -1,7 +1,7 @@
 import numpy as np
 
 from scipy import stats
-from statsmodels.stats.multitest import multipletests
+from statsmodels.stats.multitest import multipletests  # TODO: why not using scipy?
 from collections import defaultdict
 
 from sklearn.preprocessing import StandardScaler
@@ -69,7 +69,7 @@ def run_fdr_correction(pvalues, alpha, edge_indices, edge_i, edge_j, n_channels)
 
     return pval_fdr_matrix
 
-def main_wilcoxon(data_dir, data_types, measures, n_channels, alpha):
+def main_wilcoxon(data_dir, data_types, measures, channel_idx, alpha):
     subjs_data = load_subjects_file(data_dir)
 
     stats_results = defaultdict(dict)
@@ -82,8 +82,8 @@ def main_wilcoxon(data_dir, data_types, measures, n_channels, alpha):
             EC_data = []
             subjs_id = []
             for subj_id, data in subjs_data.items():
-                EO_matrix = np.asarray(data[EO_key][n_channels, n_channels], dtype=float)
-                EC_matrix = np.asarray(data[EC_key][n_channels, n_channels], dtype=float)
+                EO_matrix = np.asarray(data[EO_key][channel_idx, channel_idx], dtype=float)
+                EC_matrix = np.asarray(data[EC_key][channel_idx, channel_idx], dtype=float)
 
                 EO_data.append(EO_matrix)
                 EC_data.append(EC_matrix)
@@ -93,7 +93,7 @@ def main_wilcoxon(data_dir, data_types, measures, n_channels, alpha):
             EO_stack = np.stack(EO_data, axis=0)
             EC_stack = np.stack(EC_data, axis=0)
 
-            n = n_channels.stop - n_channels.start
+            n = channel_idx.stop - channel_idx.start
             edge_i, edge_j = np.tril_indices(n, k=-1)
 
             # Wilcoxon test

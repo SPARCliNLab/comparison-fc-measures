@@ -34,12 +34,12 @@ def run(config):
         alpha_power_path=config.alpha_power_path,
     )
     for s_index, fc_file in enumerate(fc_files):
-        subject_name = fc_file.name.removesuffix(suffix)
+        subject_id = fc_file.name.removesuffix(suffix)
         corrected_fc_results = {
             f"difference_{segment}_{measure}": corrected[measure][segment][s_index, :, :]
             for measure in config.conn_measures for segment in segments
         }
-        np.save(output_path / f"{subject_name}_FCresults.npy", corrected_fc_results)
+        np.save(output_path / f"{subject_id}_FCresults.npy", corrected_fc_results)
 
 
 if __name__ == "__main__":

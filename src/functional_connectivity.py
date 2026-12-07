@@ -153,17 +153,16 @@ def compute_connectivity(eeg, segments_per_condition, freq, conn_modes, tfr_para
                 tfr_object = EpochsTFRArray(eeg.info, X, times, [freq], weights=weights)    # (n_epochs=1, n_channels, n_freqs, n_times)
 
                 for measure in conn_measures:
-                    conn = _run_connectivity(tfr_object, freq, measure, sfreq)
 
-                    if measure == 'cohy':
-                        key_measure = 'absimcoh'
+                    if measure == 'absimcoh':
+                        conn = _run_connectivity(tfr_object, freq, 'cohy', sfreq)
                         conn_matrix = np.abs(np.imag(_extract_conn_matrix(conn)))
 
                     else:
-                        key_measure = measure
+                        conn = _run_connectivity(tfr_object, freq, measure, sfreq)
                         conn_matrix = _extract_conn_matrix(conn)
 
-                    key = f'{condition}_segment{n_segment}_{key_measure}'
+                    key = f'{condition}_segment{n_segment}_{measure}'
                     results[key] = conn_matrix
 
         # --- Concat TFR ---
@@ -190,17 +189,16 @@ def compute_connectivity(eeg, segments_per_condition, freq, conn_modes, tfr_para
             tfr_concat = EpochsTFRArray(eeg.info, X_all, times_all, [freq], weights=weights)
 
             for measure in conn_measures:
-                conn = _run_connectivity(tfr_concat, freq, measure, sfreq)
 
-                if measure == 'cohy':
-                    key_measure = 'absimcoh'
+                if measure == 'absimcoh':                    
+                    conn = _run_connectivity(tfr_concat, freq, 'cohy', sfreq)
                     conn_matrix = np.abs(np.imag(_extract_conn_matrix(conn)))
                 
                 else:
-                    key_measure = measure
+                    conn = _run_connectivity(tfr_concat, freq, measure, sfreq)
                     conn_matrix = _extract_conn_matrix(conn)
 
-                key = f'{condition}_concat_{key_measure}'
+                key = f'{condition}_concat_{measure}'
                 results[key] = conn_matrix
     
     return results

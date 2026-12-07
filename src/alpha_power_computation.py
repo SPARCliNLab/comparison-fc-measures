@@ -2,7 +2,7 @@ import numpy as np
 from mne.time_frequency import tfr_array_multitaper
 
 
-def compute_ialpha_power_per_channel_and_channel_pair(eeg, segments_per_condition, freq, conn_modes, tfr_parameters):
+def compute_alpha_power_per_channel_and_channel_pair(eeg, segments_per_condition, freq, conn_modes, tfr_parameters):
 
     sfreq = eeg.info["sfreq"]
 

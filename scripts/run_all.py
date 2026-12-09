@@ -6,27 +6,14 @@ from pathlib import Path
 from scripts.pipeline_config import PipelineConfig
 
 
-# Edit the stage list, paths, and parameters for your dataset.
-SELECTED_STAGES = [
-    "preprocessing",
-    "functional_connectivity",
-    "alpha_power_computation",
-    "alpha_power_correction",
-    "clustering",
-    "clustering_distance",
-    "clustering_significance",
-]
-CONFIG = PipelineConfig(
-    data_path=Path(__file__).resolve().parent.parent / "data",
-)
-
 AVAILABLE_STAGES = (
     "preprocessing", "functional_connectivity", "alpha_power_computation",
     "alpha_power_correction", "clustering", "clustering_distance", "clustering_significance",
 )
 
 
-def run(stages, config):
+def run(config):
+    stages = config.selected_analyses_stages
     unknown = [stage for stage in stages if stage not in AVAILABLE_STAGES]
     if unknown:
         raise ValueError(f"Unknown stages: {unknown}. Available stages: {AVAILABLE_STAGES}")
@@ -48,4 +35,4 @@ def run(stages, config):
 
 
 if __name__ == "__main__":
-    run(SELECTED_STAGES, CONFIG)
+    run(PipelineConfig())

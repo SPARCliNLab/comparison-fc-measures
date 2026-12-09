@@ -7,7 +7,7 @@ class PipelineConfig:
     """Paths and parameters shared by the processing scripts."""
 
     # paths: "data_path" is the folder in which your "raw" folder lies. The remaining paths are relative to "data_path" by default, but can be set to any path.
-    data_path: Path = Path(__file__).resolve().parent.parent / "data"  # TODO: maybe remove some paths here
+    data_path: Path = Path(__file__).resolve().parent.parent / "data" / "CBL"  # TODO: maybe remove some paths here
     raw_path: Path | None = None
     preprocessed_path: Path | None = None
     fc_path: Path | None = None
@@ -17,18 +17,30 @@ class PipelineConfig:
     participants_file: Path | None = None
     apf_age_file: Path | None = None
 
+    # decide which parts of the analysis to run
+    selected_analyses_stages = [
+        # "preprocessing",
+        "functional_connectivity",
+        "alpha_power_computation",
+        "alpha_power_correction",
+        "clustering",
+        "clustering_distance",
+        "clustering_significance",
+    ]
+
     # parameters depending on the data set
-    participant_id_column: str = "participant_id"
-    participant_age_column: str = "age"
+    participants_file_name = "26-10-07_age_dependent_iapf.xlsx"
+    participant_id_column: str = "Subject ID"
+    participant_age_column: str = "Age in years"
     recording_suffix: str = "_task-RestingState_eeg"
     raw_suffix: str = ".set"
-    n_channels: int = 117
+    n_channels: int = 116
     n_segments: int = 4
     conditions: dict[str, str] = field(default_factory=lambda: {
-            "EO": "instructed_toOpenEyes", "EC": "instructed_toCloseEyes"
+            "EO": "eyes_open", "EC": "eyes_closed"
     })
     time_window: tuple[float, float] = (0, 10)
-    montage: str = "GSN-HydroCel-129"
+    montage: str = "GSN-HydroCel-128"
     channels_to_remove: list[str] = field(default_factory=lambda: [
         "E17", "E128", "E125", "E48", "E119", "E68", "E73", "E81", "E88", "E94", "E126", "E127"
     ])
@@ -71,8 +83,8 @@ class PipelineConfig:
             "alpha_power_path": self.data_path / "04_alpha_power",
             "corrected_fc_path": self.data_path / "05_alpha_power_corrected_FC",
             "clustering_results_path": self.data_path / "06_clustering_results",
-            "participants_file": self.data_path / "participants.tsv",
-            "apf_age_file": self.data_path / "age_dependent_apf.xlsx",
+            "participants_file": self.data_path / self.participants_file_name,
+            "apf_age_file": self.data_path.parent / "age_dependent_apf.xlsx",
         }
         for name, default in defaults.items():
             value = getattr(self, name)

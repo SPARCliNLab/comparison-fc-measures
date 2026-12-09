@@ -22,33 +22,34 @@ class PipelineConfig:
     participant_age_column: str = "age"
     recording_suffix: str = "_task-RestingState_eeg"
     raw_suffix: str = ".set"
+    n_channels: int = 117
+    n_segments: int = 4
+    conditions: dict[str, str] = field(default_factory=lambda: {
+            "EO": "instructed_toOpenEyes", "EC": "instructed_toCloseEyes"
+    })
+    time_window: tuple[float, float] = (0, 10)
     montage: str = "GSN-HydroCel-129"
+    channels_to_remove: list[str] = field(default_factory=lambda: [
+        "E17", "E128", "E125", "E48", "E119", "E68", "E73", "E81", "E88", "E94", "E126", "E127"
+    ])
+
 
     # parameters for preprocessing
     line_freq: float = 60.0
     hp_freq: float = 1.0
     lp_freq: float = 100.0
     sfreq_new: float = 250
-    channels_to_remove: list[str] = field(default_factory=lambda: [
-        "E17", "E128", "E125", "E48", "E119", "E68", "E73", "E81", "E88", "E94", "E126", "E127"
-    ])
     win_sec: float = 1.0
     thresh_uv: float = 200e-6
 
     # parameters for functional connectivity and alpha power computation
     apf_age_column: str = "Age in years"
     apf_frequency_column: str = "APF"
-    conditions: dict[str, str] = field(default_factory=lambda: {
-            "EO": "instructed_toOpenEyes", "EC": "instructed_toCloseEyes"
-    })
-    time_window: tuple[float, float] = (0, 10)
-    n_segments: int = 4
     conn_modes: list[str] = field(default_factory=lambda: ["segment", "concat"])
     tfr_parameters: list[float] = field(default_factory=lambda: [1, 5])
 
     # parameters only for functional connectivity computation and alpha power correction
     conn_measures: list[str] = field(default_factory=lambda: ["coh", "plv", "absimcoh", "pli", "wpli"])
-    n_channels: int = 117
     band: str = "alpha"
 
     # parameters for significance plots

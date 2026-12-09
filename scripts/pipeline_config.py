@@ -17,6 +17,11 @@ class PipelineConfig:
     participants_file: Path | None = None
     apf_age_file: Path | None = None
 
+    # parameters depending on the data set
+    participant_id_column: str = "participant_id"
+    participant_age_column: str = "age"
+    recording_suffix: str = "_task-RestingState_eeg"
+
     # parameters for preprocessing
     line_freq: float = 60.0
     hp_freq: float = 1.0
@@ -31,6 +36,8 @@ class PipelineConfig:
     montage: str = "GSN-HydroCel-129"
 
     # parameters for functional connectivity and alpha power computation
+    apf_age_column: str = "Age in years"
+    apf_frequency_column: str = "APF"
     conditions: dict[str, str] = field(default_factory=lambda: {
             "EO": "instructed_toOpenEyes", "EC": "instructed_toCloseEyes"
     })
@@ -40,16 +47,14 @@ class PipelineConfig:
     tfr_parameters: list[float] = field(default_factory=lambda: [1, 5])
 
     # parameters only for functional connectivity computation and alpha power correction
-    conn_measures: list[str] = field(default_factory=lambda: ["coh", "absimcoh", "plv", "pli", "wpli"])
+    conn_measures: list[str] = field(default_factory=lambda: ["coh", "plv", "absimcoh", "pli", "wpli"])
     n_channels: int = 117
     band: str = "alpha"
 
-    
-    participant_id_column: str = "participant_id"
-    participant_age_column: str = "age"
-    apf_age_column: str = "Age in years"
-    apf_frequency_column: str = "APF"
-    recording_suffix: str = "_task-RestingState_eeg"
+    # parameters for significance plots
+    binarization_thresholds: list[float] = field(default_factory=lambda: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9])
+    binarization_threshold_to_show: float = 0.2
+    measure_pairs_to_show: list[tuple[str, str]] = field(default_factory=lambda: [('coh', 'plv'), ('absimcoh', 'wpli'), ('plv', 'absimcoh')])
 
     # parameters for clustering
     distance_threshold: float = 80

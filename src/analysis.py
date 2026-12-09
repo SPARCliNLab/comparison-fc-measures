@@ -15,7 +15,7 @@ def load_subject_results(results_folder):
     return results
 
 
-def collect_measure_tensors(subject_results, metrics, condition, segment, binarize_percentage=None):
+def collect_measure_tensors(subject_results, metrics, condition, segment):
     subject_ids = list(subject_results)
     if not subject_ids:
         raise ValueError("`subject_results` must contain at least one subject.")
@@ -24,8 +24,6 @@ def collect_measure_tensors(subject_results, metrics, condition, segment, binari
     for metric in metrics:
         key = f"{condition}_{segment}_{metric}"
         tensor = np.stack([subject_results[subject_id][key] for subject_id in subject_ids])
-        if binarize_percentage is not None:
-            tensor = np.stack([binarize_fc_matrix(matrix, binarize_percentage) for matrix in tensor])
         tensors.append(tensor)
     return tensors
 
@@ -69,7 +67,10 @@ def significance_matrix(samples, comparison=None, fdr_control=True):
     return significant
 
 
-def summarize_measure_comparison(metric_tensors, fdr_control=True):
+def summarize_measure_comparison(metric_tensors, fdr_control=True, binarize_percentage=None):
+    if binarize_percentage is not None:
+        metric_tensors = [np.stack([binarize_fc_matrix(matrix, binarize_percentage) for matrix in tensor]) for tensor in metric_tensors]
+
     means = [np.mean(tensor, axis=0) for tensor in metric_tensors]
     significant_differences = [
         significance_matrix(metric_tensors[first], metric_tensors[second], fdr_control=fdr_control)

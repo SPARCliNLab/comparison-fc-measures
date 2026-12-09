@@ -21,6 +21,8 @@ class PipelineConfig:
     participant_id_column: str = "participant_id"
     participant_age_column: str = "age"
     recording_suffix: str = "_task-RestingState_eeg"
+    raw_suffix: str = ".set"
+    montage: str = "GSN-HydroCel-129"
 
     # parameters for preprocessing
     line_freq: float = 60.0
@@ -32,8 +34,6 @@ class PipelineConfig:
     ])
     win_sec: float = 1.0
     thresh_uv: float = 200e-6
-    raw_suffix: str = ".set"
-    montage: str = "GSN-HydroCel-129"
 
     # parameters for functional connectivity and alpha power computation
     apf_age_column: str = "Age in years"

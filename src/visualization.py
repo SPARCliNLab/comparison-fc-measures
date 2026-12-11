@@ -409,8 +409,8 @@ def plot_significant_differences(
     FC_tensor_list,
     FC_measure_list,
     condition,
-    percentages_binarize,
-    percentage_binarize_to_show,
+    binarization_thresholds,
+    binarization_threshold_to_show,
     measure_pairs_to_show,
     percentage=0.01,
     show=True,
@@ -427,11 +427,11 @@ def plot_significant_differences(
     # take the top half of the RdBu_r cmap as new cmap
     cmap = ListedColormap(colormaps["RdBu_r"](np.linspace(0.5, 1, 256)), name="Rd")
 
-    heatmap_data = np.zeros((len(percentages_binarize), len(index_pairs)))
+    heatmap_data = np.zeros((len(binarization_thresholds), len(index_pairs)))
 
-    for perc_idx, percentage_binarize in enumerate(percentages_binarize): # to include also 0.9
-        print(percentage_binarize)
-        _, significant_difference_matrices = summarize_measure_comparison(FC_tensor_list, binarize_percentage=percentage_binarize)
+    for perc_idx, binarization_threshold in enumerate(binarization_thresholds): # to include also 0.9
+        print(binarization_threshold)
+        _, significant_difference_matrices = summarize_measure_comparison(FC_tensor_list, binarization_threshold)
     
         for comb_idx in range(len(index_pairs)):
 
@@ -452,10 +452,10 @@ def plot_significant_differences(
     cax = fig.add_subplot(grid[0, 1])
 
     im = ax.imshow(heatmap_data, aspect="equal", cmap=cmap, vmin=0, vmax=1)
-    ax.set_xlabel("Measure pairs")
+    ax.set_xlabel("FC measure pairs")
     ax.set_xticks(ticks=np.arange(len(index_pairs)), labels=[f"{get_measure_name(FC_measure_list[i])} vs. {get_measure_name(FC_measure_list[j])}" for i, j in index_pairs], rotation=90)
     ax.set_ylabel("Binarization threshold")
-    ax.set_yticks(ticks=np.arange(len(percentages_binarize)), labels=[f"{int(np.round(p,1)*100):2d}%" for p in percentages_binarize])
+    ax.set_yticks(ticks=np.arange(len(binarization_thresholds)), labels=[f"{int(np.round(p,1)*100):2d}%" for p in binarization_thresholds])
     plt.colorbar(im, cax=cax, location="right")
 
     if save:
@@ -464,29 +464,34 @@ def plot_significant_differences(
             Path(
                 f"{FC_results_folder}",
                 "plots",
-                f"heatmap_differences_across_measures_{condition}_binarization_threshold_{percentage_binarize_to_show}.png",
+                f"heatmap_differences_across_measures_{condition}_binarization_threshold_{binarization_threshold_to_show}.png",
             ),
             dpi=1000,
             bbox_inches="tight",
             pad_inches=0.2,
         )
 
-    # fig.suptitle("Percentage of electrode pairs \n with significant differences across measures, \n for each binarization threshold")
+    fig.suptitle("Percentage of electrode pairs \n with significant differences across measures, \n for each binarization threshold",
+                 y=1.1)
 
     if not show:
         plt.close()
 
     # show three example combinations
 
-    _, significant_difference_matrices = summarize_measure_comparison(FC_tensor_list, binarize_percentage=percentage_binarize_to_show)
+    _, significant_difference_matrices = summarize_measure_comparison(FC_tensor_list, binarization_threshold_to_show)
 
     if measure_pairs_to_show is None:
         index_pairs_to_show = index_pairs
         measure_pairs_to_show = [(FC_measure_list[i], FC_measure_list[j]) for i, j in index_pairs]
         corresponding_indices = list(range(len(index_pairs)))
     else:
-        # keep only the index pairs that are in measure_pairs, TODO: keep the order of the pairs in measure_pairs_to_show
-        index_pairs_to_show = [(i, j) for i, j in index_pairs if (FC_measure_list[i], FC_measure_list[j]) in measure_pairs_to_show]
+        # keep only the index pairs that are in measure_pairs
+        index_pairs_to_show = []
+        for measure_a, measure_b in measure_pairs_to_show:
+            i = FC_measure_list.index(measure_a)
+            j = FC_measure_list.index(measure_b)
+            index_pairs_to_show.append((min(i, j), max(i, j)))        
         measure_pairs_to_show = [(FC_measure_list[i], FC_measure_list[j]) for i, j in index_pairs_to_show] # as long as order above is not fixed
         corresponding_indices = [index_pairs.index((i, j)) for i, j in index_pairs_to_show]
 
@@ -547,7 +552,7 @@ def plot_significant_differences(
             Path(
                 f"{FC_results_folder}",
                 "plots",
-                f"differences_across_measures_{condition}_graph_percentage_{percentage}_binarization_threshold_{percentage_binarize_to_show}.png",
+                f"differences_across_measures_{condition}_graph_percentage_{percentage}_binarization_threshold_{binarization_threshold_to_show}.png",
             ),
             dpi=1000,
             bbox_inches="tight",

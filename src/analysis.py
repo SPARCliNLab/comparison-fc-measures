@@ -15,27 +15,37 @@ def load_subject_results(results_folder):
     return results
 
 
-def collect_measure_tensors(subject_results, metrics, condition, segment):
+def collect_measure_tensors(subject_results, measures, condition, segment):
     subject_ids = list(subject_results)
     if not subject_ids:
         raise ValueError("`subject_results` must contain at least one subject.")
 
     tensors = []
-    for metric in metrics:
-        key = f"{condition}_{segment}_{metric}"
+    for measure in measures:
+        key = f"{condition}_{segment}_{measure}"
         tensor = np.stack([subject_results[subject_id][key] for subject_id in subject_ids])
         tensors.append(tensor)
     return tensors
 
+def summarize_measure_comparison(tensors, binarization_threshold=None, fdr_control=True):
+    if binarization_threshold is not None:
+        tensors = [np.stack([binarize_fc_matrix(matrix, binarization_threshold) for matrix in tensor]) for tensor in tensors]
 
-def collect_condition_difference_tensor(
-    subject_results, metric, segment,
-):
+    means = [np.mean(tensor, axis=0) for tensor in tensors]
+    significant_differences = [
+        significance_matrix(tensors[first], tensors[second], fdr_control=fdr_control)
+        for first, second in combinations(range(len(tensors)), 2)
+    ]
+    return means, significant_differences
+
+
+
+def collect_condition_difference_tensor(subject_results, measure, segment):
     differences = []
     for subject_id, subject_result in subject_results.items():
-        first_key = f"EC_{segment}_{metric}"
-        second_key = f"EO_{segment}_{metric}"
-        difference_key = f"difference_{segment}_{metric}"
+        first_key = f"EC_{segment}_{measure}"
+        second_key = f"EO_{segment}_{measure}"
+        difference_key = f"difference_{segment}_{measure}"
 
         if first_key in subject_result and second_key in subject_result:
             differences.append(subject_result[first_key] - subject_result[second_key])
@@ -49,6 +59,10 @@ def collect_condition_difference_tensor(
     if not differences:
         raise ValueError("`subject_results` must contain at least one subject.")
     return np.stack(differences)
+
+
+def summarize_condition_difference(differences, fdr_control=True):
+    return np.mean(differences, axis=0), significance_matrix(differences, fdr_control=fdr_control)
 
 
 def significance_matrix(samples, comparison=None, fdr_control=True):
@@ -65,19 +79,3 @@ def significance_matrix(samples, comparison=None, fdr_control=True):
     significant_mask = p_values < 0.05
     significant[significant_mask] = 1 - p_values[significant_mask]
     return significant
-
-
-def summarize_measure_comparison(metric_tensors, fdr_control=True, binarize_percentage=None):
-    if binarize_percentage is not None:
-        metric_tensors = [np.stack([binarize_fc_matrix(matrix, binarize_percentage) for matrix in tensor]) for tensor in metric_tensors]
-
-    means = [np.mean(tensor, axis=0) for tensor in metric_tensors]
-    significant_differences = [
-        significance_matrix(metric_tensors[first], metric_tensors[second], fdr_control=fdr_control)
-        for first, second in combinations(range(len(metric_tensors)), 2)
-    ]
-    return means, significant_differences
-
-
-def summarize_condition_difference(differences, fdr_control=True):
-    return np.mean(differences, axis=0), significance_matrix(differences, fdr_control=fdr_control)

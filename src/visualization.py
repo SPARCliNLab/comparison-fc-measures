@@ -418,15 +418,95 @@ def plot_significant_differences(
     vmin=0,
     vmax=1):
 
-    # create heatmap with percentage of significant differences
-
-    index_pairs = list(itertools.combinations(range(len(FC_measure_list)), 2))
-
     n_channels = FC_tensor_list[0].shape[1]
+    n_connections = int(percentage * n_channels * (n_channels - 1) / 2)
 
     # take the top half of the RdBu_r cmap as new cmap
     cmap = ListedColormap(colormaps["RdBu_r"](np.linspace(0.5, 1, 256)), name="Rd")
+    
+    # show the example combinations
 
+    _, significant_difference_matrices = summarize_measure_comparison(FC_tensor_list, binarization_threshold_to_show)
+
+    index_pairs = list(itertools.combinations(range(len(FC_measure_list)), 2))
+    if measure_pairs_to_show is None:
+        index_pairs_to_show = index_pairs
+        measure_pairs_to_show = [(FC_measure_list[i], FC_measure_list[j]) for i, j in index_pairs]
+        corresponding_indices = list(range(len(index_pairs)))
+    else:
+        # keep only the index pairs that are in measure_pairs
+        index_pairs_to_show = []
+        for measure_a, measure_b in measure_pairs_to_show:
+            i = FC_measure_list.index(measure_a)
+            j = FC_measure_list.index(measure_b)
+            index_pairs_to_show.append((min(i, j), max(i, j)))        
+        measure_pairs_to_show = [(FC_measure_list[i], FC_measure_list[j]) for i, j in index_pairs_to_show] # as long as order above is not fixed
+        corresponding_indices = [index_pairs.index((i, j)) for i, j in index_pairs_to_show]
+
+    n_cols = len(measure_pairs_to_show)
+
+    fig = plt.figure(figsize=(2.4*n_cols, 4))  #  do not have constrained_layout=True, otherwise ratios have no real effect
+    grid = fig.add_gridspec(
+        2, n_cols + 1, width_ratios=[1] * n_cols + [0.05], height_ratios=[1, 1], hspace=0.2, wspace=0.1
+    )
+    axes = []
+    axes_conn = []
+    for i in range(n_cols):
+        ax = fig.add_subplot(grid[0, i])
+        axes.append(ax)
+        ax_conn = fig.add_subplot(grid[1, i])
+        axes_conn.append(ax_conn)
+
+    cax = fig.add_subplot(grid[:, -1])
+
+    for ax_idx in range(n_cols):
+
+        # extract matrix of the corresponding measure pair
+        binary_matrix = significant_difference_matrices[corresponding_indices[ax_idx]]
+
+        # matrix
+        binary_matrix_ordered = reorder_channels(
+            binary_matrix,
+            [f"E{idx}" for idx in range(1, 129) if f"E{idx}" in desired_channel_order],
+            new_order=desired_channel_order,
+        )
+        im = plot_matrix_with_separation_lines(axes[ax_idx], binary_matrix_ordered, vmin=vmin, vmax=vmax, cmap=cmap)
+        axes[ax_idx].set_title(f"{get_measure_name(measure_pairs_to_show[ax_idx][0])} vs. {get_measure_name(measure_pairs_to_show[ax_idx][1])}")
+
+        # scalp map
+        plot_connectivity_over_head(
+            binary_matrix_ordered,
+            fc_info,  # or pos2d array
+            axes_conn[ax_idx],
+            n_connections,
+            node_size=8,
+            node_color=fc_node_colors,
+            show=False,
+            edge_cmap=cmap,
+            vmin=vmin,
+            vmax=vmax,
+        )
+
+    remove_axes_labels_and_make_colored_bars(axes)
+    create_legend(fig)
+    fig.colorbar(im, cax=cax, location="right")
+
+    if save:
+        Path(FC_results_folder, "plots").mkdir(parents=True, exist_ok=True)
+        fig.savefig(
+            Path(
+                f"{FC_results_folder}",
+                "plots",
+                f"differences_across_measures_{condition}_graph_percentage_{percentage}_binarization_threshold_{binarization_threshold_to_show}.png",
+            ),
+            dpi=1000,
+            bbox_inches="tight",
+            pad_inches=0.2,
+        )
+
+    fig.suptitle(f"Significant differences across measures")
+
+    # create heatmap with percentage of significant differences
     heatmap_data = np.zeros((len(binarization_thresholds), len(index_pairs)))
 
     for perc_idx, binarization_threshold in enumerate(binarization_thresholds): # to include also 0.9
@@ -473,93 +553,6 @@ def plot_significant_differences(
 
     fig.suptitle("Percentage of electrode pairs \n with significant differences across measures, \n for each binarization threshold",
                  y=1.1)
-
-    if not show:
-        plt.close()
-
-    # show three example combinations
-
-    _, significant_difference_matrices = summarize_measure_comparison(FC_tensor_list, binarization_threshold_to_show)
-
-    if measure_pairs_to_show is None:
-        index_pairs_to_show = index_pairs
-        measure_pairs_to_show = [(FC_measure_list[i], FC_measure_list[j]) for i, j in index_pairs]
-        corresponding_indices = list(range(len(index_pairs)))
-    else:
-        # keep only the index pairs that are in measure_pairs
-        index_pairs_to_show = []
-        for measure_a, measure_b in measure_pairs_to_show:
-            i = FC_measure_list.index(measure_a)
-            j = FC_measure_list.index(measure_b)
-            index_pairs_to_show.append((min(i, j), max(i, j)))        
-        measure_pairs_to_show = [(FC_measure_list[i], FC_measure_list[j]) for i, j in index_pairs_to_show] # as long as order above is not fixed
-        corresponding_indices = [index_pairs.index((i, j)) for i, j in index_pairs_to_show]
-
-    n_cols = len(measure_pairs_to_show)
-
-    n_connections = int(percentage * n_channels * (n_channels - 1) / 2)
-
-    fig = plt.figure(figsize=(2.4*n_cols, 4))  #  do not have constrained_layout=True, otherwise ratios have no real effect
-    grid = fig.add_gridspec(
-        2, n_cols + 1, width_ratios=[1] * n_cols + [0.05], height_ratios=[1, 1], hspace=0.2, wspace=0.1
-    )
-    axes = []
-    axes_conn = []
-    for i in range(n_cols):
-        ax = fig.add_subplot(grid[0, i])
-        axes.append(ax)
-        ax_conn = fig.add_subplot(grid[1, i])
-        axes_conn.append(ax_conn)
-
-    cax = fig.add_subplot(grid[:, -1])
-
-    for ax_idx in range(n_cols):
-
-        # extract matrix of the corresponding measure pair
-        binary_matrix = significant_difference_matrices[corresponding_indices[ax_idx]]
-
-        # matrix
-        binary_matrix_ordered = reorder_channels(
-            binary_matrix,
-            [f"E{idx}" for idx in range(1, 129) if f"E{idx}" in desired_channel_order],
-            new_order=desired_channel_order,
-        )
-        im = plot_matrix_with_separation_lines(axes[ax_idx], binary_matrix_ordered, vmin=vmin, vmax=vmax, cmap=cmap)
-        axes[ax_idx].set_title(f"{get_measure_name(measure_pairs_to_show[ax_idx][0])} vs. {get_measure_name(measure_pairs_to_show[ax_idx][1])}")
-
-        # scalp map
-
-        plot_connectivity_over_head(
-            binary_matrix_ordered,
-            fc_info,  # or pos2d array
-            axes_conn[ax_idx],
-            n_connections,
-            node_size=8,
-            node_color=fc_node_colors,
-            show=False,
-            edge_cmap=cmap,
-            vmin=vmin,
-            vmax=vmax,
-        )
-
-    remove_axes_labels_and_make_colored_bars(axes)
-    create_legend(fig)
-    fig.colorbar(im, cax=cax, location="right")
-
-    if save:
-        Path(FC_results_folder, "plots").mkdir(parents=True, exist_ok=True)
-        fig.savefig(
-            Path(
-                f"{FC_results_folder}",
-                "plots",
-                f"differences_across_measures_{condition}_graph_percentage_{percentage}_binarization_threshold_{binarization_threshold_to_show}.png",
-            ),
-            dpi=1000,
-            bbox_inches="tight",
-            pad_inches=0.2,
-        )
-
-    fig.suptitle(f"Significant differences across measures")
 
     if not show:
         plt.close()

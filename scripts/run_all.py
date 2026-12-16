@@ -6,17 +6,17 @@ from pathlib import Path
 from scripts.pipeline_config import PipelineConfig
 
 
-AVAILABLE_STAGES = (
+AVAILABLE_STEPS = (
     "preprocessing", "functional_connectivity", "alpha_power_computation",
     "alpha_power_correction", "clustering", "clustering_distance", "clustering_significance",
 )
 
 
 def run(config):
-    stages = config.selected_analyses_stages
-    unknown = [stage for stage in stages if stage not in AVAILABLE_STAGES]
+    stages = config.selected_analysis_steps
+    unknown = [stage for stage in stages if stage not in AVAILABLE_STEPS]
     if unknown:
-        raise ValueError(f"Unknown stages: {unknown}. Available stages: {AVAILABLE_STAGES}")
+        raise ValueError(f"Unknown stages: {unknown}. Available stages: {AVAILABLE_STEPS}")
     if len(set(stages)) != len(stages):
         raise ValueError("Each stage can only be selected once")
     if config.n_segments <= 0:

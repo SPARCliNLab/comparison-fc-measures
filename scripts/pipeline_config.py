@@ -9,7 +9,7 @@ class PipelineConfig:
     """Paths and parameters shared by the processing scripts."""
 
     # decide which parts of the analysis to run (comment out if analysis is not needed)
-    selected_analyses_stages = [
+    selected_analysis_steps = [
         "preprocessing",
         "functional_connectivity",
         "alpha_power_computation",
@@ -20,7 +20,7 @@ class PipelineConfig:
     ]
 
     # paths: "data_path" is the folder in which your "01_raw" folder lies. The remaining paths are relative to "data_path" by default, but can be set to any path.
-    data_path: Path = Path(__file__).resolve().parent.parent / "data" / "CBL"  # TODO: maybe remove some paths here
+    data_path: Path = Path(__file__).resolve().parent.parent / "data" / "HBN"
     raw_path: Path | None = None
     preprocessed_path: Path | None = None
     fc_path: Path | None = None

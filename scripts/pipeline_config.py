@@ -29,6 +29,7 @@ class PipelineConfig:
     clustering_results_path: Path | None = None
     participants_file: Path | None = None
     apf_age_file: Path | None = None
+    fc_path_second_dataset: Path | None = None  # path to the FC results of the second dataset (e.g., CBL) for replication analysis
 
     # parameters depending on the data set -> need to be set when different data is used than HBN release 11
     participants_file_name = "participants.tsv"
@@ -84,6 +85,7 @@ class PipelineConfig:
             "clustering_results_path": self.data_path / "06_clustering_results",
             "participants_file": self.data_path / self.participants_file_name,
             "apf_age_file": self.data_path.parent / "age_dependent_apf.xlsx",
+            "fc_path_second_dataset": self.data_path.parent / "CBL" / "03_FC",
         }
         for name, default in defaults.items():
             value = getattr(self, name)

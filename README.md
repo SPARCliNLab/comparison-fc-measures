@@ -21,13 +21,18 @@ In general, the folder structure is like this: There is a folder `data/dataset_n
 Defaults and all available parameters are defined in `scripts/pipeline_config.py` and can be directly modified in that file.
 Note that you may need to adapt some parameters, e.g., the names of your annotations, suffixes, name of and columns in participants info file, ...
 
-From the terminal, in the repository root folder, using an environment with the scientific dependencies defined in `requirements.txt` installed, run (Python 3.10 or later):
-
+First, install the necessary packages from the terminal, in the repository root folder, using:
+```bash
+pip install -r requirements.txt
+```
+Then, run (Python 3.10 or later):
 ```bash
 python -m scripts.run_all
 ```
-Each individual step can also be run, for example, `python -m scripts.run_preprocessing`.
-
+Each individual step can also be run, for example:
+```bash
+python -m scripts.run_preprocessing`
+```
 
 ## Plotting results
 

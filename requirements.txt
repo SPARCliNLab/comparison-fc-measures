@@ -1,0 +1,12 @@
+numpy
+pandas
+scipy
+matplotlib
+seaborn
+scikit-learn
+statsmodels
+networkx
+jupyter
+ipykernel
+
+# Install with: python -m pip install -r requirements.txt
